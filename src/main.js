@@ -129,15 +129,14 @@ function scheduleChatReply(user,message) {
 async function createNewRound() {
   const prompt = 'Crée un nouveau tour de jeu de devinettes en français. Choisis un mot courant, amusant et devinable en live, de difficulté moyenne. Ne choisis pas le mot PAPILLON. Réponds STRICTEMENT en JSON sur une seule ligne avec les clés word (un seul mot en majuscules), hint (un indice subtil qui ne révèle pas le mot), intro (une phrase d’animateur pour lancer le jeu). Aucun texte hors JSON.';
   const raw=await askGema(prompt);
-  const match=raw.match(/\\{[\\s\\S]*\\}/);
+  const match=raw.match(/\{[\s\S]*\}/);
   if(!match) throw new Error('Gemma n’a pas renvoyé le format de jeu attendu.');
   const game=JSON.parse(match[0]);
   const word=String(game.word||'').trim().toLocaleUpperCase('fr-FR').replace(/[^A-ZÀ-Ü-]/g,'');
   if(word.length<3 || word.length>20 || word.includes(' ')) throw new Error('Le mot choisi par Gemma est invalide. Réessaie.');
   state.secret=word; state.currentHint=String(game.hint||'Un indice arrive bientôt…'); state.roundActive=true;
   setBot(String(game.intro||'Nouveau défi ! À vous de jouer !')+' Le mot comporte '+word.length+' lettres.');
-  setInterval(async()=>{if(state.hostAuto && state.page==='comments' && !state.botBusy && Date.now()-state.lastChatAt>45000 && Date.now()-state.lastAiAt>45000){state.lastAiAt=Date.now();try{await hostLive();}catch{}}},15000);
-render();
+  render();
 }
 async function giveHint() {
   if(!state.roundActive) { setBot('Lance d’abord une nouvelle manche !'); return; }
@@ -220,4 +219,5 @@ function bind() {
  $('#save-api')?.addEventListener('click',()=>{state.endpoint=$('#endpoint').value.trim();state.model=$('#model').value.trim()||'gemma-4';saveSettings();$('#api-status').textContent='Configuration enregistrée.';});
  $('#test-api')?.addEventListener('click',async()=>{state.endpoint=$('#endpoint').value.trim();state.model=$('#model').value.trim()||'gemma-4';saveSettings();const status=$('#api-status');status.textContent='Test de connexion à Gemma 4…';try{const reply=await askGema('Réponds uniquement : « Gemma 4 est connectée à Gema Live Studio. »');setBot(reply);state.aiStatus='Connectée';status.textContent='Connexion réussie : Gemma 4 répond.';}catch(e){state.aiStatus='Non connectée';status.textContent='Échec de connexion : '+e.message;}});
 }
+setInterval(async()=>{if(state.hostAuto && state.page==='comments' && !state.botBusy && Date.now()-state.lastChatAt>45000 && Date.now()-state.lastAiAt>45000){state.lastAiAt=Date.now();try{await hostLive();}catch{}}},15000);
 render();
