@@ -3,7 +3,8 @@
 /* Focused conversation and immersive scene controls */
 .clean-comments{padding:18px 22px;min-height:570px}
 .clean-comments .comment-list{height:530px}
-body:has(.visual-layout) .sidebar{transform:translateX(-105%)}
+body:has(.visual-layout) .sidebar:not(.revealed){transform:translateX(-105%)}
+body:has(.visual-layout) .sidebar.revealed{transform:translateX(0)}
 body:has(.visual-layout) .main{margin-left:0;padding:0;max-width:none}
 .scene-menu-return{position:fixed;z-index:8;left:17px;top:18px;width:36px;height:36px;border-radius:11px;border:1px solid #ffffff25;background:#17131fbb;color:#e2d6ff;font-size:23px;backdrop-filter:blur(10px)}
 .scene-menu-return:hover{border-color:#b99af5;background:#302347}
