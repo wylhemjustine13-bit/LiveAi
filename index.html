@@ -23,6 +23,8 @@
       min-height: 100dvh;
       position: relative;
       isolation: isolate;
+      display: grid;
+      place-items: center;
     }
     main::before {
       content: "";
@@ -44,14 +46,33 @@
       color: #f5f1ff;
       text-shadow: 0 0 24px rgba(151, 111, 255, .28);
     }
+    .word-game {
+      width: min(250px, calc(100vw - 40px));
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(185, 157, 255, .32);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(47, 31, 78, .58), rgba(11, 19, 39, .62));
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .07);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #f5f1ff;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: .015em;
+      text-align: center;
+    }
     @media (max-width: 600px) {
       h1 { top: 24px; right: 22px; }
+      .word-game { width: min(220px, calc(100vw - 40px)); }
     }
   </style>
 </head>
 <body>
   <main aria-label="Live AI">
     <h1>Live AI</h1>
+    <section class="word-game" aria-label="Jeu de recherche de mots">Cherche le mot</section>
   </main>
 </body>
 </html>
