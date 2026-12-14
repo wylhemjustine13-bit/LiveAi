@@ -7,3 +7,10 @@
 .model-card p{font-size:10px;color:var(--muted);margin:0}
 .model-state{font-size:10px;color:#c6b5ff;background:#30283f;border-radius:20px;padding:7px 10px;white-space:nowrap}
 .command-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0f14;border:1px solid #343641;border-radius:8px;padding:13px;color:#d2c4ff;font:11px Consolas,monospace;line-height:1.6}
+
+/* Game controls, live host and voice settings */
+.game-controls{display:grid;gap:8px;margin:12px 0}
+.round-state{padding:10px 12px;border:1px solid #48405b;background:#211e2c;border-radius:8px;color:#c7b5ff;font-size:10px;text-align:center;margin:10px 0}
+#voice-rate{width:100%;accent-color:#a78bfa;margin:5px 0 12px}
+#voice-test{margin:4px 0 12px}
+button:disabled{opacity:.55;cursor:wait}
