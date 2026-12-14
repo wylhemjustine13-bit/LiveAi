@@ -151,7 +151,7 @@ async function hostLive() {
   const line=await askGema(prompt); if(line) setBot(line);
 }
 function nav() {
-  return `<aside class="sidebar"><div class="brand"><div class="brand-mark">G</div><div><b>gema</b><small>LIVE STUDIO</small></div></div><div class="live-pill"><i></i> STUDIO HORS LIGNE</div><div class="nav-label">ANIMATION DU LIVE</div>
+  return `<aside class="sidebar ${state.sidebar?'revealed':''}"><div class="brand"><div class="brand-mark">G</div><div><b>gema</b><small>LIVE STUDIO</small></div></div><div class="live-pill"><i></i> STUDIO HORS LIGNE</div><div class="nav-label">ANIMATION DU LIVE</div>
   ${[['comments','Commentaires','☷'],['actions','Actions & règles','⌘'],['visual','Visuel du live','▣']].map(([id,label,ico])=>`<button class="nav-item ${state.page===id?'active':''}" data-page="${id}"><span>${ico}</span>${label}</button>`).join('')}
   <div class="sidebar-bottom"><button class="nav-item ${state.page==='settings'?'active':''}" data-page="settings"><span>⚙</span>Gemma 4 & réglages</button><div class="profile"><div class="avatar bot-avatar">G</div><div><b>Gema AI</b><small>Gemma 4 · local</small></div><span class="dot"></span></div></div></aside>`;
 }
@@ -191,9 +191,9 @@ async function runEvent(type) {
  catch { setBot(type==='follow'?'Bienvenue '+user+' ! Merci de rejoindre le live 💜':'Merci beaucoup '+user+' ! ✨'); state.aiStatus='Gemma 4 non connectée (réaction locale de secours)'; }
 }
 function bind() {
- document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{state.page=b.dataset.page;render();});
+ document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{state.page=b.dataset.page;state.sidebar=false;render();});
  $('#sound-toggle')?.addEventListener('click',()=>{state.sound=!state.sound;render();});
- $('#show-sidebar')?.addEventListener('click',()=>{state.page='comments';render();});
+ $('#show-sidebar')?.addEventListener('click',()=>{state.sidebar=!state.sidebar;render();});
  $('#clear-comments')?.addEventListener('click',()=>{state.comments=[];renderComments();});
  $('#simulate-follow')?.addEventListener('click',()=>runEvent('follow'));
  $('#simulate-gift')?.addEventListener('click',()=>runEvent('gift'));
