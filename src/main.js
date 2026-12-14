@@ -82,12 +82,15 @@ function checkGuess(user,text) {
 async function askGema(prompt, context=[]) {
   if(!window.gema?.chat) throw new Error('Cette fonction nécessite la version bureau de Gema.');
   state.botBusy=true;
-  const reply=await window.gema.chat({
-    endpoint:state.endpoint, model:state.model, prompt,
-    systemPrompt, messages:context
-  });
-  state.botBusy=false;
-  return String(reply || '').trim();
+  try {
+    const reply=await window.gema.chat({
+      endpoint:state.endpoint, model:state.model, prompt,
+      systemPrompt, messages:context
+    });
+    return String(reply || '').trim();
+  } finally {
+    state.botBusy=false;
+  }
 }
 let replyTimer;
 function scheduleChatReply(user,message) {
