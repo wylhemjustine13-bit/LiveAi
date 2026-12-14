@@ -21,21 +21,39 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-ipcMain.handle('gema:chat', async (_event, { endpoint, model, prompt, messages }) => {
+ipcMain.handle('gema:chat', async (_event, { endpoint, model, prompt, messages, systemPrompt }) => {
   if (!endpoint || !prompt) throw new Error('Adresse du serveur ou message manquant.');
-  const url = endpoint.replace(/\/$/, '');
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: model || 'gemma',
-      messages: [...(messages || []), { role: 'user', content: prompt }],
-      temperature: 0.85,
-      max_tokens: 180,
-      stream: false
-    })
-  });
-  if (!response.ok) throw new Error('Serveur IA : HTTP ' + response.status);
+  const url = endpoint.trim();
+  if (!/^https?:\/\//i.test(url)) throw new Error('L’adresse de l’API doit commencer par http:// ou https://.');
+  const chatMessages = [
+    ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
+    ...(Array.isArray(messages) ? messages : []),
+    { role: 'user', content: prompt }
+  ];
+  let response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: model || 'gemma-4',
+        messages: chatMessages,
+        temperature: 0.8,
+        max_tokens: 180,
+        stream: false
+      }),
+      signal: AbortSignal.timeout(90000)
+    });
+  } catch (error) {
+    if (error.name === 'TimeoutError') throw new Error('Gemma met trop de temps à répondre. Vérifie que le modèle est bien chargé.');
+    throw new Error('Impossible de joindre le serveur local. Vérifie que llama.cpp est démarré sur la bonne adresse.');
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error('Serveur IA : HTTP ' + response.status + (detail ? ' — ' + detail.slice(0,180) : ''));
+  }
   const data = await response.json();
-  return data.choices?.[0]?.message?.content || data.message || 'Je suis là !';
+  const content = data.choices?.[0]?.message?.content || data.choices?.[0]?.text || data.message || '';
+  if (!content) throw new Error('Le serveur a répondu, mais aucun texte n’a été reçu.');
+  return content;
 });
