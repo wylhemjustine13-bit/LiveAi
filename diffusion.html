@@ -43,7 +43,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 </head>
 <body>
 <header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
-<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><span class="model-name" id="modelName">Vérification du modèle…</span></div><div class="model-panel" id="modelPanel"><strong>Moteur IA LiveAI</strong><p id="modelPanelStatus">Vérification automatique du modèle local…</p><button id="refreshModel" type="button">Vérifier la connexion</button></div>
+<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><span class="model-name" id="modelName">Vérification du modèle…</span></div><div class="model-panel" id="modelPanel"><strong>Moteur IA LiveAI</strong><p id="modelPanelStatus">Choisis un fichier GGUF sur cet ordinateur pour lancer le modèle automatiquement.</p><button id="chooseGGUF" type="button">Parcourir les fichiers GGUF</button><button id="refreshModel" type="button" style="margin-left:6px">Vérifier la connexion</button></div>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
 <div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
 <div class="robot-wrap idle" aria-label="Robot animateur 3D"><canvas class="robot-canvas" id="robot3d" role="img" aria-label="Robot animateur en trois dimensions"></canvas></div>
@@ -53,7 +53,8 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
  const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
  const modelName=document.getElementById("modelName");
- document.getElementById("openModelStudio").addEventListener("click",()=>{document.getElementById("modelPanel").classList.toggle("open");});
+ document.getElementById("openModelStudio").addEventListener("click",()=>{document.getElementById("modelPanel").classList.add("open");chooseGGUF();});
+ async function chooseGGUF(){const status=document.getElementById("modelPanelStatus");status.textContent="Ouverture du gestionnaire de fichiers Windows…";try{const response=await fetch(ENGINE+"/model/pick-gguf",{method:"POST"});const data=await response.json();if(data.cancelled){status.textContent="Sélection annulée. Aucun modèle n’a été changé.";return;}if(!response.ok||!data.ok)throw new Error(data.error||"Impossible de charger le modèle.");status.textContent="Modèle chargé : "+data.file+". Le jeu est prêt.";modelName.textContent="GGUF · "+data.file+" · connecté";sayToast("Modèle GGUF prêt");start();}catch(e){status.textContent="Impossible d’ouvrir ou de lancer le modèle : "+e.message;}}
  let voiceUnlocked=false;
  function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
  function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
@@ -89,6 +90,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   });
   events.onerror=()=>{};
  }catch{}
+ document.getElementById("chooseGGUF").addEventListener("click",chooseGGUF);
  document.getElementById("refreshModel").addEventListener("click",start);
  document.addEventListener("click",()=>{voiceUnlocked=true;},{once:true});
  const params=new URLSearchParams(location.search),handle=params.get("tiktok");
