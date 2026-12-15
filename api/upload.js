@@ -23,12 +23,7 @@ export default async function handler(req, res) {
     const result = await handleUpload({
       body,
       request: req,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
-        let payload = {};
-        try { payload = JSON.parse(clientPayload || "{}"); } catch {}
-        if (!process.env.LIVEAI_UPLOAD_KEY || payload.key !== process.env.LIVEAI_UPLOAD_KEY) {
-          throw new Error("Clé privée d’envoi invalide.");
-        }
+      onBeforeGenerateToken: async (pathname) => {
         if (!/\.gguf$/i.test(pathname)) {
           throw new Error("Seuls les fichiers .gguf sont autorisés.");
         }
