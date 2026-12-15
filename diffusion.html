@@ -60,7 +60,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  function renderBlanks(length,firstLetter){blanks.textContent=Array.from({length:length||6},(_,i)=>i===0?(firstLetter||"＿"):"＿").join(" ");}
  function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
  async function post(path,data={}){const r=await fetch(ENGINE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||"Moteur local indisponible");return d;}
- async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error("Moteur local indisponible");const status=await r.json();modelName.textContent=status.modelConnected?(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté":"Modèle en attente";document.getElementById("modelPanelStatus").textContent=status.modelConnected?"Modèle connecté. Le jeu peut générer un mot.":"Modèle non détecté. Lance le moteur local sur cet ordinateur ; LiveAI le détectera automatiquement.";if(status.modelConnected&&status.gameReady&&status.wordLength){renderBlanks(status.wordLength,status.firstLetter);modelName.textContent=(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté";document.getElementById("modelPanelStatus").textContent="Modèle connecté. Le jeu est prêt.";robotState("idle");return;}robotState("thinking");await post("/word");}catch(e){modelName.textContent="En attente du moteur sur le PC";sayToast("En attente du moteur IA");setTimeout(start,5000);}}
+ async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error("Moteur local indisponible");const status=await r.json();modelName.textContent=status.modelConnected?(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté":"Modèle en attente";document.getElementById("modelPanelStatus").textContent=status.modelConnected?"Modèle connecté. Le jeu peut générer un mot.":"Modèle non détecté. LiveAI le détectera automatiquement dès que le moteur local répond.";if(!status.modelConnected){robotState("idle");setTimeout(start,5000);return;}if(status.modelConnected&&status.gameReady&&status.wordLength){renderBlanks(status.wordLength,status.firstLetter);modelName.textContent=(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté";document.getElementById("modelPanelStatus").textContent="Modèle connecté. Le jeu est prêt.";robotState("idle");return;}robotState("thinking");await post("/word");}catch(e){modelName.textContent="En attente du moteur sur le PC";sayToast("En attente du moteur IA");setTimeout(start,5000);}}
  try{
   const events=new EventSource(ENGINE+"/events");
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
@@ -89,7 +89,8 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   });
   events.onerror=()=>{};
  }catch{}
- document.getElementById("refreshModel").addEventListener("click",start);\n document.addEventListener("click",()=>{voiceUnlocked=true;},{once:true});
+ document.getElementById("refreshModel").addEventListener("click",start);
+ document.addEventListener("click",()=>{voiceUnlocked=true;},{once:true});
  const params=new URLSearchParams(location.search),handle=params.get("tiktok");
  if(handle){post("/tiktok/connect",{username:handle}).catch(()=>sayToast("Connexion TikTok indisponible"));}
  start();
