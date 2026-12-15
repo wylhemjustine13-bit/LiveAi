@@ -19,6 +19,9 @@ let activeAIUrl = GEMMA, activeAIModel = "gemma", activeProvider = "GGUF";
 let modelLoading = false, gameStarting = false, llamaProcess = null, selectedGGUF = "";
 const clients = new Set(), comments = [], scores = new Map(), conversation = [];
 let robotState = "idle", lastReplyAt = 0;
+let revealedLetters = new Set([0]), lastAudienceActivityAt = Date.now(), lastAutonomousAt = 0;
+function maskedWord(){return [...word].map((ch,i)=>revealedLetters.has(i)?ch:"_").join(" ");}
+function publishPodium(){const ranking=[...scores.entries()].map(([user,score])=>({user,score})).sort((a,b)=>b.score-a.score).slice(0,3);publish("podium",{ranking});}
 
 function publish(type, data) {
   const payload = JSON.stringify({ type, data, at: Date.now() });
@@ -46,17 +49,17 @@ async function nextWord(){
   const raw=await gemma("Donne un mot secret français concret, courant, non ambigu, entre 4 et 10 lettres. Un seul mot, rien d'autre.","Tu es le générateur du jeu Trouve le mot. Réponds uniquement par un mot français adapté à tout public.",24);
   const candidate=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,12);
   if(candidate.length<4) throw new Error("Mot généré invalide");
-  word=candidate; publish("word",{length:word.length,firstLetter:word[0],masked:word[0]+" "+"_ ".repeat(word.length-1).trim()}); robotState="thinking"; publish("robot",{state:robotState});
+  word=candidate; revealedLetters=new Set([0]); lastAudienceActivityAt=Date.now(); publish("word",{length:word.length,firstLetter:word[0],masked:maskedWord()}); robotState="thinking"; publish("robot",{state:robotState});
   return {length:word.length};
 }
 async function handleComment(user, comment){
-  const item={user,comment,ts:Date.now()}; comments.push(item); if(comments.length>40) comments.shift();
+  const item={user,comment,ts:Date.now()}; lastAudienceActivityAt=Date.now(); comments.push(item); if(comments.length>40) comments.shift();
   publish("comment",item);
   if(!word) return;
   const guess=comment.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
   if(guess && guess===word){
     const score=(scores.get(user)||0)+1;scores.set(user,score);
-    publish("winner",{user,score});robotState="celebrate";publish("robot",{state:robotState});
+    publish("winner",{user,score});publishPodium();robotState="celebrate";publish("robot",{state:robotState});
     try{await nextWord();}catch(e){publish("error",{message:e.message});}
     return;
   }
@@ -178,6 +181,21 @@ const server=http.createServer(async(req,res)=>{
   }
   json(res,404,{error:"Route inconnue"});
 });
+setInterval(async()=>{
+  if(!word || !connection || Date.now()-lastAudienceActivityAt<22000) return;
+  if(revealedLetters.size<word.length){
+    const next=[...word].findIndex((_,i)=>!revealedLetters.has(i));
+    if(next>=0){revealedLetters.add(next);lastAudienceActivityAt=Date.now();publish("hint",{masked:maskedWord(),revealed:revealedLetters.size,total:word.length});}
+    return;
+  }
+  if(Date.now()-lastAutonomousAt<45000) return;
+  lastAutonomousAt=Date.now();lastAudienceActivityAt=Date.now();
+  try{
+    const reply=await gemma("Le chat est calme. Lance spontanément une courte remarque drôle ou une question simple pour relancer les spectateurs. Le mot secret a "+word.length+" lettres et ne doit jamais être révélé.", "Tu es le robot animateur de LiveAI pendant un LIVE TikTok. Parle en français, avec humour léger, bienveillance et naturel. Une ou deux phrases maximum. Ne révèle jamais le mot secret.",72);
+    publish("assistantReply",{user:"LiveAI",text:reply});
+  }catch(e){publish("error",{message:"Animation autonome : "+e.message});}
+},18000);
+
 server.listen(PORT,"127.0.0.1",()=>{
   console.log("LiveAI local engine: http://127.0.0.1:"+PORT);
   // Start the first round automatically when the configured default model is reachable.
