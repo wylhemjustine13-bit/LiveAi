@@ -73,7 +73,9 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   const events=new EventSource(ENGINE+"/events");
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
    if(msg.type==="word"){renderBlanks(d.length,d.firstLetter);blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
-   if(msg.type==="hint"){blanks.textContent=d.masked||blanks.textContent;blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");sayToast("Nouvel indice : "+d.revealed+"/"+d.total+" lettres");}\n   if(msg.type==="podium")renderPodium(d.ranking||[]);\n   if(msg.type==="model"&&d.state==="ready")modelName.textContent=(d.provider||"IA")+" · "+(d.model||d.name||"prêt");
+   if(msg.type==="hint"){blanks.textContent=d.masked||blanks.textContent;blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");sayToast("Nouvel indice : "+d.revealed+"/"+d.total+" lettres");} 
+   if(msg.type==="podium")renderPodium(d.ranking||[]); 
+   if(msg.type==="model"&&d.state==="ready")modelName.textContent=(d.provider||"IA")+" · "+(d.model||d.name||"prêt");
    if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
    if(msg.type==="gift")line("🎁 "+(d.user||"Spectateur"),"a envoyé "+(d.count>1?d.count+" × ":"")+ (d.gift||"un cadeau"));
    if(msg.type==="follow")line("💙 "+(d.user||"Spectateur"),"s'est abonné au compte !");
