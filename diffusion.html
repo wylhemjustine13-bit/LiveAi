@@ -94,7 +94,21 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 })();
 </script>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+let THREE;
+try {
+ const mod=await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
+ THREE=mod;
+} catch(primaryError) {
+ try {
+  THREE=await import("https://esm.sh/three@0.170.0");
+ } catch(backupError) {
+  const fallback=document.createElement("div");
+  fallback.textContent="Chargement du robot 3D impossible : vérifie la connexion Internet.";
+  fallback.style.cssText="position:absolute;z-index:6;left:50%;top:58%;transform:translate(-50%,-50%);width:min(90%,420px);padding:14px 18px;border:1px solid #35dff5;border-radius:12px;background:#06113ddd;color:white;text-align:center;font:600 14px Arial";
+  document.body.appendChild(fallback);
+  throw backupError;
+ }
+}
 const canvas=document.getElementById("robot3d"),wrap=document.querySelector(".robot-wrap");
 if(canvas&&wrap){
  const scene=new THREE.Scene();
