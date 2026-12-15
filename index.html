@@ -49,9 +49,12 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
    <div class="row"><div><strong>Connexion du modèle</strong><small>Vérifiée automatiquement par LiveAI</small></div><span class="tag" id="apiState">Vérification…</span></div>
    <div class="row"><div><strong>Jeu Trouve le mot</strong><small>Génération automatique dès que le modèle répond</small></div><span class="tag" id="aiGameState">En attente</span></div>
    <div class="notice" id="aiMessage">LiveAI recherche automatiquement le moteur local. Aucun port ni adresse à saisir.</div>
+   <label class="field-label" for="ggufUploadKey">Clé privée d’envoi</label><input class="field" id="ggufUploadKey" type="password" autocomplete="off" placeholder="Colle ici la clé d’envoi fournie par LiveAI">
+   <div id="ggufProgressWrap" style="display:none;margin-top:12px;height:7px;border-radius:10px;background:#ffffff18;overflow:hidden"><div id="ggufProgressBar" style="height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#6aa9ff);transition:width .15s"></div></div>
+   <div class="sub" id="ggufUploadResult" style="margin-top:7px"></div>
    <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px"><button class="primary" id="chooseGGUF" type="button">Choisir un fichier GGUF</button><input class="hidden-file" id="ggufBrowserInput" type="file" accept=".gguf,application/octet-stream"><button class="secondary" id="retryModel" type="button">Vérifier maintenant</button></div>
   </div>
-  <div class="notice">Le bouton ouvre le sélecteur de fichiers de ton navigateur. Cette étape vérifie uniquement la sélection du fichier ; son envoi et son exécution sur un serveur distant seront ajoutés ensuite.</div>
+  <div class="notice">Le bouton ouvre le sélecteur de fichiers de ton navigateur. Le fichier est envoyé directement depuis Chrome vers le stockage privé Vercel. Son exécution nécessitera ensuite un moteur IA distant.</div>
  </section>
  <section class="page" id="page-activity"><div class="card"><div class="card-head"><span class="panel-title">Historique des mots</span><span class="tag" id="activityCount">0 mot</span></div><div id="activityList" class="empty">Aucun mot généré pour le moment.</div></div></section>
  <section class="page" id="page-preview"><div class="eyebrow">SORTIE SPECTATEURS</div><h2 style="font-size:22px;margin:0 0 7px">Aperçu du live</h2><p class="muted" style="font-size:12px;margin:0 0 14px">Aperçu réel de la page Diffusion LiveAI.</p><iframe title="Aperçu LiveAI Diffusion" src="diffusion.html?preview=1" style="display:block;width:100%;aspect-ratio:16/9;min-height:360px;border:1px solid var(--line);border-radius:15px;background:#050b70"></iframe><div class="notice">Cet aperçu reprend le robot, le jeu et les commentaires de la page Diffusion. Le mot secret reste masqué.</div></section>
@@ -102,7 +105,30 @@ function addWord(word){if(!word)return;words.unshift({word,time:new Date().toLoc
 function escapeHtml(s){return String(s).replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[c]))}
 let checkingEngine=false,requestingWord=false,lastKnownLength=0;
 async function checkEngine(){if(checkingEngine)return;checkingEngine=true;try{const response=await fetch(ENGINE_URL+"/status");if(!response.ok)throw Error("Moteur local indisponible");const st=await response.json();setConnection(!!st.modelConnected,st.modelConnected?"Modèle détecté et opérationnel.":(st.modelError||"En attente du modèle."),st);if(st.modelConnected&&!st.gameReady&&$("autoSwitch").classList.contains("on")&&!requestingWord){requestingWord=true;try{await fetch(ENGINE_URL+"/word",{method:"POST"});}finally{requestingWord=false;}}if(st.gameReady&&st.wordLength!==lastKnownLength){lastKnownLength=st.wordLength;$("gameCaption").textContent="Mot prêt. La première lettre est affichée sur la diffusion.";const admin=await fetch(ENGINE_URL+"/admin/status").then(r=>r.json()).catch(()=>null);if(admin&&admin.word)addWord(admin.word);} }catch(e){setConnection(false,"LiveAI ne trouve pas le moteur local. Le tableau de bord et la diffusion utilisent désormais le même état.");}finally{checkingEngine=false;}}
-checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").addEventListener("click",checkEngine);if($("chooseGGUF"))$("chooseGGUF").addEventListener("click",()=>{$("ggufBrowserInput").click();});if($("ggufBrowserInput"))$("ggufBrowserInput").addEventListener("change",()=>{const file=$("ggufBrowserInput").files&&$("ggufBrowserInput").files[0];const msg=$("aiMessage");if(!file){msg.textContent="Aucun fichier sélectionné.";return;}const size=(file.size/1024/1024/1024).toFixed(2);msg.textContent="Sélecteur Chrome fonctionnel : "+file.name+" ("+size+" Go) sélectionné. Test uniquement : le fichier n’a pas encore été envoyé ni chargé sur un serveur.";});
+checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").addEventListener("click",checkEngine);if($("chooseGGUF"))$("chooseGGUF").addEventListener("click",()=>{$("ggufBrowserInput").click();});if($("ggufBrowserInput"))$("ggufBrowserInput").addEventListener("change",async()=>{
+ const file=$("ggufBrowserInput").files&&$("ggufBrowserInput").files[0],msg=$("aiMessage"),key=$("ggufUploadKey").value.trim();
+ const progressWrap=$("ggufProgressWrap"),progressBar=$("ggufProgressBar"),result=$("ggufUploadResult");
+ if(!file){msg.textContent="Aucun fichier sélectionné.";return;}
+ if(!/\\.gguf$/i.test(file.name)){msg.textContent="Choisis un fichier portant l’extension .gguf.";return;}
+ if(!key){msg.textContent="Colle d’abord la clé privée d’envoi, puis sélectionne à nouveau ton GGUF.";return;}
+ const max=4*1024*1024*1024;
+ if(file.size>max){msg.textContent="Fichier trop volumineux : la limite actuelle est de 4 Go.";return;}
+ progressWrap.style.display="block";progressBar.style.width="0%";result.textContent="";
+ msg.textContent="Préparation de l’envoi sécurisé de "+file.name+"…";
+ try{
+  const sdk=await import("https://esm.sh/@vercel/blob@2.6.1/client?bundle");
+  const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_");
+  const blob=await sdk.upload("gguf/"+safeName,file,{
+   access:"private",handleUploadUrl:"/api/upload",multipart:true,
+   clientPayload:JSON.stringify({key}),
+   onUploadProgress(p){const percent=Math.max(0,Math.min(100,Math.round(p.percentage||0)));progressBar.style.width=percent+"%";msg.textContent="Envoi du GGUF vers le stockage privé… "+percent+"%";}
+  });
+  window.liveAIUploadedModel={pathname:blob.pathname,url:blob.url,name:file.name,size:file.size};
+  progressBar.style.width="100%";
+  msg.textContent="Envoi terminé : le fichier est bien stocké dans Vercel Blob privé.";
+  result.textContent=file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Stockage privé. Le modèle n’est pas encore exécuté par un moteur IA.";
+ }catch(e){msg.textContent="Échec de l’envoi : "+(e.message||"Erreur inconnue");result.textContent="Vérifie la clé et réessaie. Le fichier n’est pas marqué comme envoyé.";}
+});
 $("autoSwitch").addEventListener("click",()=>{$("autoSwitch").classList.toggle("on");$("autoSwitch").classList.toggle("off");checkEngine();});
 $("privacySwitch").addEventListener("click",()=>{$("privacySwitch").classList.toggle("on");$("privacySwitch").classList.toggle("off");});
 
