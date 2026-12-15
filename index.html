@@ -95,10 +95,10 @@ navButtons.forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 if(location.hash==="#ai")showPage("ai");
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
 let words=[];
-function setConnection(ok,message,status={}){
+let aiNoticeUntil=0,aiNoticeTimer=null;\nfunction showAiNotice(message,duration=15000){const box=$("aiMessage");if(!box)return;aiNoticeUntil=Date.now()+duration;box.textContent=message;box.style.borderColor="rgba(255,140,154,.5)";clearTimeout(aiNoticeTimer);aiNoticeTimer=setTimeout(()=>{aiNoticeUntil=0;box.style.borderColor="";},duration);}\nfunction setConnection(ok,message,status={}){
  ["sideDot","topDot","aiDot"].forEach(id=>$(id).className="dot "+(ok?"online":"offline"));
  $("sideEngine").textContent=ok?"IA : connectée":"IA : hors ligne";$("topStatus").textContent=ok?"Modèle connecté":"Modèle indisponible";$("homeEngine").textContent=ok?"Connecté":"En attente";$("homeEngineSub").textContent=ok?(status.provider||"Moteur local")+" · "+(status.model||"modèle"):"Détection automatique du moteur local";$("aiState").textContent=ok?"Connecté":"Indisponible";$("apiState").textContent=ok?"API disponible":"Non détectée";
- if($("aiModelName"))$("aiModelName").textContent=ok?(status.model||"Modèle local"):"Modèle non détecté";if($("aiProvider"))$("aiProvider").textContent=ok?(status.provider||"Moteur local")+" · détection automatique":"En attente du moteur local";if($("aiMessage"))$("aiMessage").textContent=message;if($("aiGameState"))$("aiGameState").textContent=status.gameReady?"Mot prêt":"En attente";
+ if($("aiModelName"))$("aiModelName").textContent=ok?(status.model||"Modèle local"):"Modèle non détecté";if($("aiProvider"))$("aiProvider").textContent=ok?(status.provider||"Moteur local")+" · détection automatique":"En attente du moteur local";if($("aiMessage")&&Date.now()>=aiNoticeUntil){$("aiMessage").textContent=message;$("aiMessage").style.borderColor="";}if($("aiGameState"))$("aiGameState").textContent=status.gameReady?"Mot prêt":"En attente";
 }
 function addWord(word){if(!word)return;words.unshift({word,time:new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})});$("gameWord").textContent=word;$("homeWord").textContent=word;$("homeCount").textContent=words.length;$("activityCount").textContent=words.length+" mot"+(words.length>1?"s":"");const markup=words.map(x=>'<div class="activity-item"><strong>'+escapeHtml(x.word)+'</strong><span class="activity-time">'+x.time+'</span></div>').join("");$("activityList").className="";$("activityList").innerHTML=markup;$("homeActivity").innerHTML=words.slice(0,3).map(x=>'<div class="activity-item"><strong>'+escapeHtml(x.word)+'</strong><span class="activity-time">'+x.time+'</span></div>').join("")}
 function escapeHtml(s){return String(s).replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[c]))}
@@ -108,10 +108,10 @@ try{const saved=JSON.parse(localStorage.getItem("liveai.gguf.selection")||"null"
 checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").addEventListener("click",checkEngine);if($("chooseGGUF"))$("chooseGGUF").addEventListener("click",()=>{$("ggufBrowserInput").click();});if($("ggufBrowserInput"))$("ggufBrowserInput").addEventListener("change",async()=>{
  const file=$("ggufBrowserInput").files&&$("ggufBrowserInput").files[0],msg=$("aiMessage");
  const progressWrap=$("ggufProgressWrap"),progressBar=$("ggufProgressBar"),result=$("ggufUploadResult");
- if(!file){msg.textContent="Aucun fichier sélectionné.";return;}
+ if(!file){showAiNotice("Aucun fichier sélectionné.");return;}
  if(!/\.gguf$/i.test(file.name)){msg.textContent="Choisis un fichier portant l’extension .gguf.";return;}
  const max=4*1024*1024*1024;
- if(file.size>max){msg.textContent="Fichier trop volumineux : la limite actuelle est de 4 Go.";return;}
+ if(file.size>max){showAiNotice("Fichier trop volumineux : la limite actuelle est de 4 Go.");return;}
  progressWrap.style.display="block";progressBar.style.width="0%";result.textContent="";
  msg.textContent="Préparation de l’envoi sécurisé de "+file.name+"…";
  try{
@@ -149,7 +149,7 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
   msg.textContent="Fichier importé dans Backblaze B2. Le moteur IA n’est pas encore connecté.";
   result.textContent="Fichier importé : "+file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Backblaze B2 privé. En attente du moteur IA distant.";
   setTimeout(()=>{progressWrap.style.display="none";progressBar.style.width="0%";},900);
- }catch(e){msg.textContent="Échec de l’envoi : "+(e.message||"Erreur inconnue");result.textContent="Le fichier n’a pas été envoyé. Vérifie ta connexion puis réessaie.";}
+ }catch(e){const errorMessage="Échec de l’envoi : "+(e.message||"Erreur inconnue");showAiNotice(errorMessage,20000);result.textContent="Le fichier n’a pas été envoyé. Vérifie ta connexion puis réessaie.";}
 });
 $("autoSwitch").addEventListener("click",()=>{$("autoSwitch").classList.toggle("on");$("autoSwitch").classList.toggle("off");checkEngine();});
 $("privacySwitch").addEventListener("click",()=>{$("privacySwitch").classList.toggle("on");$("privacySwitch").classList.toggle("off");});
