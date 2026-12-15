@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b70">
+<title>LiveAI — Diffusion</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 62%,#1118b8 0%,#07118f 48%,#03094f 100%);position:relative}
+body:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(0,0,0,.2),transparent 42%,rgba(0,24,255,.16));pointer-events:none}
+.top{position:absolute;z-index:2;top:14px;left:17px;right:17px;display:flex;align-items:flex-start;justify-content:space-between}
+.brand{font-size:clamp(20px,5vw,25px);font-weight:800;letter-spacing:-.7px}
+.podium{display:flex;align-items:flex-end;gap:3px;margin:5px 22px 0 0;height:45px}
+.podium span{display:grid;place-items:center;width:27px;background:#07105d;border:1px solid #2637a4;font-weight:700;font-size:15px}
+.podium .first{height:42px;width:36px;background:#5967d5;font-size:20px}
+.podium .second,.podium .third{height:25px}
+.podium .third{height:20px}
+.game{position:absolute;z-index:2;top:14.5%;left:10%;width:80%;height:17.5%;min-height:125px;border:4px solid #777bb1;border-radius:39px;background:rgba(6,16,146,.78);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8px 12px}
+.game h1{font-size:clamp(20px,5.5vw,26px);line-height:1.1;margin:0;font-weight:800}
+.blanks{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:.18em;margin-top:22px;white-space:nowrap;max-width:100%;overflow:hidden}
+.robot-wrap{position:absolute;z-index:1;left:50%;bottom:2.2%;transform:translateX(-50%);width:min(78vw,360px);height:55%;display:flex;align-items:flex-end;justify-content:center}
+.robot{height:100%;width:100%;max-width:360px;filter:drop-shadow(0 13px 15px rgba(0,0,0,.32))}
+.dots{position:absolute;z-index:0;right:-5%;bottom:-1%;width:58%;height:31%;opacity:.9;background-image:radial-gradient(#02052c 2.5px,transparent 3px);background-size:15px 15px;mask-image:radial-gradient(ellipse at 70% 65%,#000 0 45%,transparent 73%);transform:rotate(12deg)}
+@media(max-height:650px){.game{top:13%;height:18%;min-height:108px}.robot-wrap{height:55%;bottom:0}.blanks{margin-top:12px}}
+@media(min-width:700px){.robot-wrap{width:min(40vw,390px)}.game{max-width:560px;left:50%;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
+<section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
+<div class="dots"></div>
+<div class="robot-wrap" aria-label="Robot animateur">
+<svg class="robot" viewBox="0 0 360 470" role="img" aria-label="Robot blanc et turquoise">
+<defs>
+ <linearGradient id="shell" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fffdf5"/><stop offset=".55" stop-color="#d9d4c8"/><stop offset="1" stop-color="#9f9b91"/></linearGradient>
+ <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#356276"/><stop offset=".5" stop-color="#123447"/><stop offset="1" stop-color="#071b2c"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4be5f4"/><stop offset="1" stop-color="#079ab7"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b8b3a9"/></linearGradient>
+</defs>
+<!-- antenna -->
+<path d="M180 31V10" stroke="#d7d2c8" stroke-width="8" stroke-linecap="round"/><circle cx="180" cy="8" r="8" fill="#42d9ee"/>
+<!-- legs -->
+<path d="M119 322Q105 365 115 412L151 420Q169 374 165 330Z" fill="url(#dark)" stroke="#8c9a9a" stroke-width="4"/>
+<path d="M195 330Q190 376 209 420L246 412Q255 367 239 322Z" fill="url(#dark)" stroke="#8c9a9a" stroke-width="4"/>
+<path d="M126 352l32 8M120 374l39 7M207 360l37-8M211 383l39-8" stroke="#456b78" stroke-width="5" stroke-linecap="round"/>
+<path d="M105 405Q81 423 94 445Q110 461 153 453Q171 448 164 426Q157 407 105 405Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
+<path d="M207 426Q200 448 218 453Q259 461 275 445Q287 423 263 405Q211 407 207 426Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
+<!-- body -->
+<path d="M100 260Q104 227 144 218H216Q256 227 260 260L274 333Q269 382 225 389H135Q91 382 86 333Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="4"/>
+<path d="M123 268Q180 244 237 268L246 327Q242 355 216 361H144Q118 355 114 327Z" fill="#e6e1d6"/>
+<path d="M145 291Q180 280 215 291L226 310L212 341H148L133 310Z" fill="url(#cyan)" stroke="#63ddeb" stroke-width="3"/>
+<circle cx="150" cy="304" r="7" fill="#8af5fa" opacity=".65"/>
+<!-- arms -->
+<path d="M96 256Q70 255 57 281L42 342Q39 363 56 370Q72 375 82 354L105 300Z" fill="url(#dark)" stroke="#87989a" stroke-width="4"/>
+<path d="M264 256Q290 255 303 281L318 342Q321 363 304 370Q288 375 278 354L255 300Z" fill="url(#dark)" stroke="#87989a" stroke-width="4"/>
+<path d="M43 341Q27 363 43 385Q55 402 70 390Q83 380 73 360Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
+<path d="M317 341Q333 363 317 385Q305 402 290 390Q277 380 287 360Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
+<!-- shoulders -->
+<path d="M89 258Q65 256 58 282Q70 299 98 296L113 276Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
+<path d="M271 258Q295 256 302 282Q290 299 262 296L247 276Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
+<!-- neck -->
+<path d="M142 205H218V241Q180 262 142 241Z" fill="url(#dark)" stroke="#8c9691" stroke-width="4"/>
+<!-- side ear pods -->
+<rect x="28" y="104" width="48" height="112" rx="23" fill="url(#dark)" stroke="#aaa99f" stroke-width="4"/>
+<rect x="284" y="104" width="48" height="112" rx="23" fill="url(#dark)" stroke="#aaa99f" stroke-width="4"/>
+<!-- head shell -->
+<path d="M180 18Q70 18 58 111L52 159Q49 247 113 261Q180 278 247 261Q311 247 308 159L302 111Q290 18 180 18Z" fill="url(#shell)" stroke="#a9a59c" stroke-width="4"/>
+<path d="M93 71Q180 38 267 71" fill="none" stroke="#fff" stroke-width="4" opacity=".65"/>
+<path d="M95 45Q79 103 83 145" fill="none" stroke="#c8c3b9" stroke-width="2" opacity=".8"/>
+<path d="M265 45Q281 103 277 145" fill="none" stroke="#c8c3b9" stroke-width="2" opacity=".8"/>
+<!-- face -->
+<path d="M87 116Q91 78 132 73H228Q269 78 273 116L278 181Q278 232 231 239H129Q82 232 82 181Z" fill="url(#dark)" stroke="#b9b5aa" stroke-width="5"/>
+<ellipse cx="126" cy="161" rx="18" ry="29" fill="url(#cyan)"/><ellipse cx="234" cy="161" rx="18" ry="29" fill="url(#cyan)"/>
+<ellipse cx="126" cy="161" rx="9" ry="19" fill="#6df4fa" opacity=".45"/><ellipse cx="234" cy="161" rx="9" ry="19" fill="#6df4fa" opacity=".45"/>
+</svg></div>
+<script>
+(async()=>{const blanks=document.getElementById("blanks");try{const r=await fetch("http://127.0.0.1:8080/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"gemma",temperature:.8,max_tokens:32,stream:false,messages:[{role:"system",content:"Choisis un mot français concret, courant et adapté à tout public. Réponds avec un seul mot, sans phrase ni ponctuation."},{role:"user",content:"Donne le mot secret du jeu."}]})});if(!r.ok)throw Error();const d=await r.json();const w=(d.choices?.[0]?.message?.content||"").trim().split(/\s+/)[0].replace(/[^A-Za-zÀ-ÿ-]/g,"");if(w.length<3||w.length>14)throw Error();blanks.textContent=Array.from(w).map(()=>"＿").join(" ");}catch(e){blanks.textContent="＿ ＿ ＿ ＿ ＿ ＿";}})();
+</script>
+</body>
+</html>
