@@ -125,6 +125,7 @@ if(canvas&&wrap){
  const floorGlow=new THREE.PointLight(0x147bff,18,10);floorGlow.position.set(2,-3,3);scene.add(floorGlow);
  const mat=(color,metalness,roughness,emissive=0x000000,intensity=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:intensity});
  const ceramic=mat(0xcbd5df,.72,.24),bright=mat(0xf0f4f7,.58,.2),titanium=mat(0x687b8e,.88,.25),graphite=mat(0x111d2b,.82,.29),rubber=mat(0x080f19,.15,.68),cyan=mat(0x20dff4,.45,.18,0x00bce8,2.4),glass=mat(0x020914,.7,.08),warm=mat(0xffb76b,.35,.2,0xff8a30,1.1);
+ const white=bright; // Material used by the optical lens highlights.
  const root=new THREE.Group();scene.add(root);
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
  function mesh(g,m,p,pos,scale){const o=new THREE.Mesh(g,m);o.position.set(...pos);if(scale)o.scale.set(...scale);p.add(o);return o;}
