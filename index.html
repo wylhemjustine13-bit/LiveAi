@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
    <div class="sub" id="ggufUploadResult" style="margin-top:7px"></div>
    <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px"><button class="primary" id="chooseGGUF" type="button">Choisir un fichier GGUF</button><input class="hidden-file" id="ggufBrowserInput" type="file" accept=".gguf,application/octet-stream"><button class="secondary" id="retryModel" type="button">Vérifier maintenant</button></div>
   </div>
-  <div class="notice">Le bouton ouvre le sélecteur de fichiers de ton navigateur. Le fichier est envoyé depuis Chrome vers le stockage privé Vercel. Son exécution nécessite ensuite un moteur IA distant.</div>
+  <div class="notice">Le bouton ouvre le sélecteur de fichiers de ton navigateur. Le fichier est envoyé depuis Chrome vers le stockage privé Backblaze B2. Son exécution nécessite ensuite un moteur IA distant.</div>
  </section>
  <section class="page" id="page-activity"><div class="card"><div class="card-head"><span class="panel-title">Historique des mots</span><span class="tag" id="activityCount">0 mot</span></div><div id="activityList" class="empty">Aucun mot généré pour le moment.</div></div></section>
  <section class="page" id="page-preview"><div class="eyebrow">SORTIE SPECTATEURS</div><h2 style="font-size:22px;margin:0 0 7px">Aperçu du live</h2><p class="muted" style="font-size:12px;margin:0 0 14px">Aperçu réel de la page Diffusion LiveAI.</p><iframe title="Aperçu LiveAI Diffusion" src="diffusion.html?preview=1" style="display:block;width:100%;aspect-ratio:16/9;min-height:360px;border:1px solid var(--line);border-radius:15px;background:#050b70"></iframe><div class="notice">Cet aperçu reprend le robot, le jeu et les commentaires de la page Diffusion. Le mot secret reste masqué.</div></section>
@@ -115,17 +115,39 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
  progressWrap.style.display="block";progressBar.style.width="0%";result.textContent="";
  msg.textContent="Préparation de l’envoi sécurisé de "+file.name+"…";
  try{
-  const sdk=await import("https://esm.sh/@vercel/blob@2.6.1/client?bundle");
-  const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_");
-  const blob=await sdk.upload("gguf/"+safeName,file,{
-   access:"private",handleUploadUrl:"/api/upload",multipart:true,
-   onUploadProgress(p){const percent=Math.max(0,Math.min(100,Math.round(p.percentage||0)));progressBar.style.width=percent+"%";msg.textContent="Envoi du GGUF vers le stockage privé… "+percent+"%";}
-  });
-  window.liveAIUploadedModel={pathname:blob.pathname,name:file.name,size:file.size};
-  try{localStorage.setItem("liveai.gguf.selection",JSON.stringify({pathname:blob.pathname,name:file.name,size:file.size,uploadedAt:new Date().toISOString()}));}catch(storageError){console.warn("Impossible de mémoriser le modèle dans ce navigateur",storageError);}
+  const startResponse=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",name:file.name,size:file.size})});
+  const session=await startResponse.json();if(!startResponse.ok)throw new Error(session.error||"Impossible de démarrer l'importation.");
+  const partSize=session.partSize||64*1024*1024,total=Math.ceil(file.size/partSize),parts=[];
+  let uploaded=0;
+  try{
+   for(let first=1;first<=total;first+=3){
+    const batch=[];
+    for(let partNumber=first;partNumber<Math.min(first+3,total+1);partNumber++){
+     batch.push((async()=>{
+      const signed=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sign",key:session.key,uploadId:session.uploadId,partNumber})});
+      const signedData=await signed.json();if(!signed.ok)throw new Error(signedData.error||"Signature de transfert refusée.");
+      const chunk=file.slice((partNumber-1)*partSize,Math.min(partNumber*partSize,file.size));
+      const put=await fetch(signedData.url,{method:"PUT",body:chunk});
+      if(!put.ok)throw new Error("Échec du transfert de la partie "+partNumber+". Vérifie les règles CORS du bucket.");
+      const etag=put.headers.get("ETag");if(!etag)throw new Error("ETag absent : configure l'exposition du header ETag dans CORS.");
+      uploaded+=chunk.size;const percent=Math.min(99,Math.round(uploaded/file.size*100));
+      progressBar.style.width=percent+"%";msg.textContent="Envoi vers Backblaze B2… "+percent+"%";
+      parts.push({PartNumber:partNumber,ETag:etag});
+     })());
+    }
+    await Promise.all(batch);
+   }
+   const finish=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"complete",key:session.key,uploadId:session.uploadId,parts})});
+   const finished=await finish.json();if(!finish.ok)throw new Error(finished.error||"Backblaze n'a pas finalisé le fichier.");
+  }catch(uploadError){
+   await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"abort",key:session.key,uploadId:session.uploadId})}).catch(()=>{});
+   throw uploadError;
+  }
+  window.liveAIUploadedModel={pathname:session.key,name:file.name,size:file.size,storage:"backblaze"};
+  try{localStorage.setItem("liveai.gguf.selection",JSON.stringify({pathname:session.key,name:file.name,size:file.size,storage:"backblaze",uploadedAt:new Date().toISOString()}));}catch(storageError){console.warn("Impossible de mémoriser le modèle dans ce navigateur",storageError);}
   progressBar.style.width="100%";
-  msg.textContent="Fichier importé et stocké. Le moteur IA n’est pas encore connecté.";
-  result.textContent="Fichier importé : "+file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Stockage privé. En attente d’un moteur IA distant.";
+  msg.textContent="Fichier importé dans Backblaze B2. Le moteur IA n’est pas encore connecté.";
+  result.textContent="Fichier importé : "+file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Backblaze B2 privé. En attente du moteur IA distant.";
   setTimeout(()=>{progressWrap.style.display="none";progressBar.style.width="0%";},900);
  }catch(e){msg.textContent="Échec de l’envoi : "+(e.message||"Erreur inconnue");result.textContent="Le fichier n’a pas été envoyé. Vérifie ta connexion puis réessaie.";}
 });
