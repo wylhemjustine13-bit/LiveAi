@@ -95,6 +95,7 @@ const server=http.createServer(async(req,res)=>{
       const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(5000)});
       if(!check.ok)throw new Error("Le modèle sélectionné ne répond pas.");
       gameStarting=true;try{await nextWord();}finally{gameStarting=false;}
+      publish("model",{state:"ready",provider:activeProvider,model:activeAIModel});
       return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,gameReady:Boolean(word)});
     }catch(e){return json(res,503,{ok:false,error:e.message||"Modèle indisponible."});}
   }
