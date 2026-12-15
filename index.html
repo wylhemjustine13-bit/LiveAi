@@ -44,18 +44,17 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
   <div class="notice">Cet espace est destiné à l'organisateur. L'aperçu du live masque le mot secret pour éviter de le révéler aux spectateurs.</div>
  </section>
  <section class="page" id="page-ai">
-  <div class="card"><div class="card-head"><span class="panel-title">État du moteur local</span><span class="tag"><i class="dot offline" id="aiDot"></i><span id="aiState">Vérification</span></span></div>
-   <div class="model-line"><div class="model-symbol">◈</div><div><strong style="font-size:14px">Gemma 4 E2B</strong><div class="sub">Serveur llama.cpp · API compatible OpenAI</div></div></div>
-   <div class="row"><div><strong>Adresse du serveur</strong><small>http://127.0.0.1:8080</small></div><span class="tag" id="apiState">Test en cours</span></div>
-   <div class="row"><div><strong>Modèle demandé</strong><small>gemma</small></div><span class="tag">GGUF local</span></div>
-   <div class="row"><div><strong>Choix automatique</strong><small>Au chargement du studio</small></div><span class="tag">Activé</span></div>
-   <div class="notice" id="aiMessage">Vérification de la connexion au moteur local…</div>
+  <div class="card"><div class="card-head"><span class="panel-title">Moteur IA local</span><span class="tag"><i class="dot offline" id="aiDot"></i><span id="aiState">Vérification…</span></span></div>
+   <div class="model-line"><div class="model-symbol">◈</div><div><strong style="font-size:14px" id="aiModelName">Modèle non détecté</strong><div class="sub" id="aiProvider">Détection automatique sur cet ordinateur</div></div></div>
+   <div class="row"><div><strong>Connexion du modèle</strong><small>Vérifiée automatiquement par LiveAI</small></div><span class="tag" id="apiState">Vérification…</span></div>
+   <div class="row"><div><strong>Jeu Trouve le mot</strong><small>Génération automatique dès que le modèle répond</small></div><span class="tag" id="aiGameState">En attente</span></div>
+   <div class="notice" id="aiMessage">LiveAI recherche automatiquement le moteur local. Aucun port ni adresse à saisir.</div>
+   <button class="primary" id="retryModel" type="button" style="margin-top:14px">Vérifier maintenant</button>
   </div>
-  <h2 class="section-title">Modèle GGUF actuel</h2>
-  <div class="card"><div class="row"><div><strong>Choisir un modèle</strong><small id="selectedModel">Aucun fichier sélectionné dans cette session.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="secondary" for="modelFile" style="cursor:pointer">Choisir .gguf</label><input class="hidden-file" id="modelFile" type="file" accept=".gguf"><label class="secondary" for="liteModelFile" style="cursor:pointer">Choisir LiteRT-LM</label><input class="hidden-file" id="liteModelFile" type="file" accept=".litertlm"></div></div><div class="notice">Sélectionne le format de modèle que tu souhaites utiliser.</div></div>
+  <div class="notice">La détection automatique fonctionne avec un moteur GGUF déjà lancé sur cet ordinateur. Le chargement direct d’un fichier GGUF ou LiteRT-LM depuis le navigateur n’est pas encore intégré : le navigateur ne peut pas lancer lui-même le moteur.</div>
  </section>
  <section class="page" id="page-activity"><div class="card"><div class="card-head"><span class="panel-title">Historique des mots</span><span class="tag" id="activityCount">0 mot</span></div><div id="activityList" class="empty">Aucun mot généré pour le moment.</div></div></section>
- <section class="page" id="page-preview"><div class="eyebrow">SORTIE SPECTATEURS</div><h2 style="font-size:22px;margin:0 0 7px">Aperçu du live</h2><p class="muted" style="font-size:12px;margin:0 0 20px">Aperçu de principe de ce qui pourra être capturé dans ton logiciel de diffusion.</p><div class="preview"><span class="preview-badge">● LIVE AI</span><div class="preview-inner"><div class="preview-logo">L</div><strong id="previewText">Le prochain mot arrive…</strong><p>Un nouveau défi se prépare</p></div></div><div class="notice">Le mot secret n'est volontairement pas affiché dans cet aperçu. Cette page est une maquette visuelle, pas encore une sortie caméra virtuelle.</div></section>
+ <section class="page" id="page-preview"><div class="eyebrow">SORTIE SPECTATEURS</div><h2 style="font-size:22px;margin:0 0 7px">Aperçu du live</h2><p class="muted" style="font-size:12px;margin:0 0 14px">Aperçu réel de la page Diffusion LiveAI.</p><iframe title="Aperçu LiveAI Diffusion" src="diffusion.html?preview=1" style="display:block;width:100%;aspect-ratio:16/9;min-height:360px;border:1px solid var(--line);border-radius:15px;background:#050b70"></iframe><div class="notice">Cet aperçu reprend le robot, le jeu et les commentaires de la page Diffusion. Le mot secret reste masqué.</div></section>
  <section class="page" id="page-settings"><div class="card"><div class="panel-title">Paramètres du studio</div><div class="row"><div><strong>Choix automatique au démarrage</strong><small>Demander un mot à Gemma dès l'ouverture</small></div><button class="switch on" id="autoSwitch" aria-label="Activer le choix automatique"></button></div><div class="row"><div><strong>Masquer le mot dans l'aperçu public</strong><small>Évite de révéler le mot aux spectateurs</small></div><button class="switch on" id="privacySwitch" aria-label="Masquer le mot dans l'aperçu"></button></div><label class="field-label" for="serverUrl">Adresse du moteur local</label><input class="field" id="serverUrl" value="http://127.0.0.1:8080" readonly><div class="notice">Pour modifier le serveur, change l'adresse dans le code de configuration du studio. Le moteur doit rester lancé séparément.</div></div>
   <div class="card" style="margin-top:15px"><div class="panel-title">Connexion TikTok LIVE</div>
    <p class="muted" style="font-size:12px;line-height:1.6">Saisis le nom d'utilisateur du compte qui diffuse en direct, sans le symbole @. Le moteur LiveAI doit être lancé sur ce même ordinateur.</p>
@@ -107,7 +106,7 @@ checkEngine();setInterval(checkEngine,3000);
 $("autoSwitch").addEventListener("click",()=>{$("autoSwitch").classList.toggle("on");$("autoSwitch").classList.toggle("off");checkEngine();});
 $("modelFile").addEventListener("change",()=>{$("aiMessage").textContent="Le navigateur peut choisir le fichier, mais ne peut pas lancer llama.cpp tout seul. Le chargeur automatique local est encore à intégrer."});
 $("liteModelFile").addEventListener("change",()=>{$("aiMessage").textContent="Le fichier LiteRT-LM est sélectionné, mais son exécution nécessite l’application Android compagnon. Elle n’est pas encore intégrée."});
-$("privacySwitch").addEventListener("click",()=>{$("privacySwitch").classList.toggle("on");$("privacySwitch").classList.toggle("off");$("previewText").textContent=$("privacySwitch").classList.contains("on")?"Un mot mystère est prêt !":($("gameWord").textContent||"Un mot mystère est prêt !")});
-window.addEventListener("DOMContentLoaded",chooseWordAtStartup,{once:true});
+$("privacySwitch").addEventListener("click",()=>{$("privacySwitch").classList.toggle("on");$("privacySwitch").classList.toggle("off");});
+
 </script>
 </body></html>
