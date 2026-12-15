@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { S3Client, CreateMultipartUploadCommand, UploadPartCommand, CompleteMultipartUploadCommand, AbortMultipartUploadCommand } from "@aws-sdk/client-s3";
+import { S3Client, CreateMultipartUploadCommand, UploadPartCommand, CompleteMultipartUploadCommand, AbortMultipartUploadCommand, PutBucketCorsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const allowedOrigins = new Set([
@@ -26,6 +26,16 @@ export default async function handler(req, res) {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     const { s3, bucket } = client();
     if (body.action === "create") {
+      await s3.send(new PutBucketCorsCommand({
+        Bucket: bucket,
+        CORSConfiguration: { CORSRules: [{
+          AllowedOrigins: ["https://liveai-wylhemjustine13-bit.vercel.app", "https://liveai-git-main-wylhemjustine13-bit.vercel.app", "https://liveai-umber.vercel.app"],
+          AllowedMethods: ["PUT"],
+          AllowedHeaders: ["*"],
+          ExposeHeaders: ["ETag"],
+          MaxAgeSeconds: 3600
+        }] }
+      }));
       if (typeof body.name !== "string" || !/\.gguf$/i.test(body.name)) return res.status(400).json({ error: "Seuls les fichiers .gguf sont autorisés." });
       if (!Number.isSafeInteger(body.size) || body.size <= 0 || body.size > MAX_SIZE) return res.status(400).json({ error: "La taille maximale est de 4 Go." });
       const name = body.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-180);
