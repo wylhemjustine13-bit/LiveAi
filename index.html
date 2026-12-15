@@ -39,14 +39,7 @@
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-align: center;
     }
     .game-title { color: #f5f1ff; font-size: 19px; font-weight: 600; }
-    .game-button {
-      border: 1px solid rgba(194, 174, 255, .32); border-radius: 10px; padding: 9px 13px;
-      background: rgba(15, 13, 29, .62); color: #eee8ff; font: 500 12px/1.2 inherit;
-      cursor: pointer; transition: .18s ease;
-    }
-    .game-button:hover:not(:disabled) { background: rgba(76, 49, 118, .72); border-color: rgba(194, 174, 255, .65); }
-    .game-button:disabled { opacity: .55; cursor: wait; }
-    .word-result { min-height: 20px; color: #d9caff; font-size: 14px; font-weight: 600; }
+    .word-result { min-height: 22px; color: #d9caff; font-size: 15px; font-weight: 600; }
     .game-note { color: rgba(226, 218, 247, .55); font-size: 10px; line-height: 1.4; }
     .model-picker {
       position: absolute; left: 18px; bottom: 16px; display: flex; align-items: center; gap: 9px; z-index: 2;
@@ -64,6 +57,11 @@
       border-top-color: #c4a8ff; border-radius: 50%; animation: spin .7s linear infinite; display: none; flex: 0 0 auto;
     }
     .model-picker.is-loading .spinner { display: block; }
+    .word-game.is-thinking .word-result::before {
+      content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px;
+      border: 1.5px solid rgba(207, 190, 255, .25); border-top-color: #c4a8ff;
+      border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -1px;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (max-width: 600px) {
       h1 { top: 24px; right: 22px; }
@@ -75,11 +73,10 @@
 <body>
   <main aria-label="Live AI">
     <h1>Live AI</h1>
-    <section class="word-game" aria-label="Jeu de recherche de mots">
+    <section class="word-game is-thinking" id="wordGame" aria-label="Jeu de recherche de mots">
       <div class="game-title">Cherche le mot</div>
-      <button class="game-button" id="pickWord" type="button">Gemma choisit un mot</button>
-      <div class="word-result" id="wordResult" role="status" aria-live="polite"></div>
-      <div class="game-note">Gemma propose plusieurs mots et en sélectionne un.</div>
+      <div class="word-result" id="wordResult" role="status" aria-live="polite">Gemma cherche un mot…</div>
+      <div class="game-note">Choix automatique au démarrage</div>
     </section>
     <div class="model-picker" id="modelPicker">
       <button class="model-button" id="chooseModel" type="button">＋ Modèle</button>
@@ -93,7 +90,7 @@
     const modelInput = document.getElementById('modelFile');
     const modelPicker = document.getElementById('modelPicker');
     const modelStatus = document.getElementById('modelStatus');
-    const pickWord = document.getElementById('pickWord');
+    const wordGame = document.getElementById('wordGame');
     const wordResult = document.getElementById('wordResult');
 
     modelButton.addEventListener('click', () => modelInput.click());
@@ -111,13 +108,13 @@
         const size = (file.size / (1024 * 1024 * 1024)).toFixed(2);
         modelPicker.classList.remove('is-loading');
         modelButton.disabled = false;
-        modelStatus.textContent = file.name + ' · ' + size + ' Go · fichier sélectionné. Démarre le moteur local pour utiliser Gemma.';
+        modelStatus.textContent = file.name + ' · ' + size + ' Go · fichier sélectionné. Le moteur local doit être lancé pour utiliser Gemma.';
       }, 700);
     });
 
-    pickWord.addEventListener('click', async () => {
-      pickWord.disabled = true;
-      wordResult.textContent = 'Gemma réfléchit…';
+    async function chooseWordAtStartup() {
+      wordGame.classList.add('is-thinking');
+      wordResult.textContent = 'Gemma cherche un mot…';
       try {
         const response = await fetch('http://127.0.0.1:8080/v1/chat/completions', {
           method: 'POST',
@@ -125,24 +122,26 @@
           body: JSON.stringify({
             model: 'gemma',
             temperature: 0.9,
-            max_tokens: 100,
+            max_tokens: 80,
             messages: [
-              { role: 'system', content: 'Tu es le moteur du jeu Cherche le mot. Invente mentalement une liste de cinq mots français variés, adaptés à tout public, puis choisis-en un au hasard. Réponds uniquement avec le mot choisi, sans phrase, sans liste et sans explication.' },
-              { role: 'user', content: 'Choisis maintenant un mot pour le prochain tour.' }
+              { role: 'system', content: 'Tu animes le jeu Cherche le mot. Imagine cinq mots français variés et adaptés à tout public, puis choisis-en un seul. Réponds uniquement par ce mot, sans phrase ni explication.' },
+              { role: 'user', content: 'Choisis le mot de ce tour.' }
             ]
           })
         });
-        if (!response.ok) throw new Error('Le moteur local répond avec le code ' + response.status + '.');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
         const word = data.choices?.[0]?.message?.content?.trim();
-        if (!word) throw new Error('Gemma n’a pas renvoyé de mot.');
+        if (!word) throw new Error('Réponse vide');
         wordResult.textContent = word.replace(/^["'“”]+|["'“”]+$/g, '').split(/[\r\n]/)[0];
-      } catch (error) {
-        wordResult.textContent = 'Gemma non connectée. Lance llama-server sur le port 8080.';
+      } catch {
+        wordResult.textContent = 'En attente du moteur Gemma local…';
       } finally {
-        pickWord.disabled = false;
+        wordGame.classList.remove('is-thinking');
       }
-    });
+    }
+
+    window.addEventListener('DOMContentLoaded', chooseWordAtStartup, { once: true });
   </script>
 </body>
 </html>
