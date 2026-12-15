@@ -79,6 +79,7 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache","Connection":"keep-alive"});
     res.write("event: ready\ndata: {}\n\n");clients.add(res);req.on("close",()=>clients.delete(res));return;
   }
+  if(req.method==="GET"&&url.pathname==="/admin/status"){return json(res,200,{ok:true,word,gameReady:Boolean(word),wordLength:word.length,firstLetter:word?word[0]:""});}
   if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
   if(req.method==="POST"&&url.pathname==="/model/select"){
     let body="";for await(const chunk of req)body+=chunk;
