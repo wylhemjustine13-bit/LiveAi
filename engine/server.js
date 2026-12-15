@@ -16,7 +16,7 @@ const GEMMA = process.env.GEMMA_URL || "http://127.0.0.1:8080";
 const ALLOWED_ORIGIN = process.env.LIVEAI_ORIGIN || "https://liveai-wylhemjustine13-bit.vercel.app";
 let word = "", connection = null, tiktokStatus = "Déconnecté";
 let activeAIUrl = GEMMA, activeAIModel = "gemma", activeProvider = "GGUF";
-let litertServer = null, modelLoading = false;
+let modelLoading = false, gameStarting = false;
 const clients = new Set(), comments = [], scores = new Map(), conversation = [];
 let robotState = "idle", lastReplyAt = 0;
 
@@ -35,7 +35,7 @@ function cors(req,res) {
 }
 function json(res,status,obj){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(obj));}
 async function gemma(prompt, system, max_tokens=80) {
-  const r = await fetch(GEMMA + "/v1/chat/completions", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"gemma",temperature:.7,max_tokens,stream:false,messages:[{role:"system",content:system},{role:"user",content:prompt}]})});
+  const r = await fetch(activeAIUrl + "/v1/chat/completions", {method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(90000),body:JSON.stringify({model:activeAIModel,temperature:.7,max_tokens,stream:false,messages:[{role:"system",content:system},{role:"user",content:prompt}]})});
   if(!r.ok) throw new Error("Gemma indisponible ("+r.status+")");
   const d=await r.json(); const text=(d.choices?.[0]?.message?.content||"").trim();
   if(!text) throw new Error("Gemma n'a pas renvoyé de texte. Vérifie le mode reasoning du serveur.");
@@ -79,45 +79,24 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache","Connection":"keep-alive"});
     res.write("event: ready\ndata: {}\n\n");clients.add(res);req.on("close",()=>clients.delete(res));return;
   }
-  if(req.method==="GET"&&url.pathname==="/status") return json(res,200,{ok:true,gemma:"local",provider:activeProvider,model:activeAIModel,modelLoading,tiktok:tiktokStatus,wordLength:word.length,robotState});
-  if(req.method==="GET"&&url.pathname==="/model/status"){
-    let available=false,models=[];
-    try{const r=await fetch("http://127.0.0.1:9379/v1/models",{signal:AbortSignal.timeout(1800)});if(r.ok){const d=await r.json();available=true;models=(d.data||[]).map(x=>x.id).filter(Boolean);}}catch{}
-    return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,loading:modelLoading,litertServer:available,models});
-  }
-  if(req.method==="POST"&&url.pathname==="/model/load"){
-    if(modelLoading)return json(res,409,{ok:false,error:"Un chargement est déjà en cours."});
-    const originalName=decodeURIComponent(String(req.headers["x-model-name"]||"model.litertlm"));
-    if(!/^[a-zA-Z0-9._ -]+\.litertlm$/i.test(originalName))return json(res,400,{ok:false,error:"Sélectionne un fichier .litertlm valide."});
-    const declaredSize=Number(req.headers["content-length"]||0);
-    if(declaredSize>6*1024*1024*1024)return json(res,413,{ok:false,error:"Le fichier dépasse la limite de 6 Go."});
-    modelLoading=true;publish("model",{state:"loading",name:originalName});
-    let tempDir="";
+  if(req.method==="GET"&&url.pathname==="/status") return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,gameReady:Boolean(word),tiktok:tiktokStatus,wordLength:word.length,robotState});
+  if(req.method==="POST"&&url.pathname==="/model/select"){
+    let body="";for await(const chunk of req)body+=chunk;
     try{
-      tempDir=await mkdtemp(join(tmpdir(),"liveai-litert-"));
-      const tempModel=join(tempDir,"selected-model.litertlm");
-      await pipeline(req,createWriteStream(tempModel,{flags:"wx"}));
-      const modelId=originalName.replace(/\.litertlm$/i,"").toLowerCase().replace(/[^a-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"liveai-model";
-      await execFileAsync(process.env.LITERT_LM_CMD||"litert-lm",["import",tempModel,modelId],{windowsHide:true,maxBuffer:10*1024*1024,timeout:30*60*1000});
-      await rm(tempDir,{recursive:true,force:true});tempDir="";
-      if(!litertServer||litertServer.exitCode!==null){
-        litertServer=spawn(process.env.LITERT_LM_CMD||"litert-lm",["serve","--host","127.0.0.1","--port","9379"],{stdio:"ignore",windowsHide:true});
-        litertServer.on("exit",()=>{litertServer=null;});
-      }
-      let ready=false;
-      for(let i=0;i<60;i++){
-        try{const check=await fetch("http://127.0.0.1:9379/v1/models",{signal:AbortSignal.timeout(1500)});if(check.ok){const data=await check.json();if((data.data||[]).some(x=>x.id===modelId)){ready=true;break;}}}catch{}
-        await new Promise(resolve=>setTimeout(resolve,1000));
-      }
-      if(!ready)throw new Error("Le modèle a été importé, mais le serveur LiteRT-LM n'a pas confirmé sa disponibilité sur le port 9379.");
-      activeAIUrl="http://127.0.0.1:9379";activeAIModel=modelId;activeProvider="LiteRT-LM";
-      modelLoading=false;publish("model",{state:"ready",name:originalName,model:modelId});
-      return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel});
-    }catch(e){
-      if(tempDir)await rm(tempDir,{recursive:true,force:true}).catch(()=>{});
-      modelLoading=false;publish("model",{state:"error",message:e.message});
-      return json(res,500,{ok:false,error:e.message||"Impossible de charger le modèle LiteRT-LM."});
-    }
+      const d=JSON.parse(body||"{}");
+      if(d.provider==="GGUF"){
+        activeAIUrl=GEMMA;activeAIModel=String(d.model||"gemma");activeProvider="GGUF";
+      }else if(d.provider==="LiteRT-LM"){
+        const endpoint=String(d.endpoint||"").replace(/\\/$/,"");
+        let parsed;try{parsed=new URL(endpoint);}catch{return json(res,400,{ok:false,error:"Adresse du téléphone invalide."});}
+        if(parsed.protocol!=="http:"||!/^https?:$/.test(parsed.protocol))return json(res,400,{ok:false,error:"Le moteur du téléphone doit être accessible sur le réseau local."});
+        activeAIUrl=endpoint;activeAIModel=String(d.model||"litertlm");activeProvider="LiteRT-LM";
+      }else return json(res,400,{ok:false,error:"Choisis GGUF ou LiteRT-LM."});
+      const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(5000)});
+      if(!check.ok)throw new Error("Le modèle sélectionné ne répond pas.");
+      if(!word){gameStarting=true;try{await nextWord();}finally{gameStarting=false;}}
+      return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,gameReady:Boolean(word)});
+    }catch(e){return json(res,503,{ok:false,error:e.message||"Modèle indisponible."});}
   }
   if(req.method==="POST"&&url.pathname==="/word"){
     try{const result=await nextWord();return json(res,200,{ok:true,...result});}catch(e){return json(res,503,{ok:false,error:e.message});}
@@ -161,4 +140,9 @@ const server=http.createServer(async(req,res)=>{
   }
   json(res,404,{error:"Route inconnue"});
 });
-server.listen(PORT,"127.0.0.1",()=>console.log("LiveAI local engine: http://127.0.0.1:"+PORT));
+server.listen(PORT,"127.0.0.1",()=>{
+  console.log("LiveAI local engine: http://127.0.0.1:"+PORT);
+  // Start the first round automatically when the configured default model is reachable.
+  const boot=async()=>{if(word||gameStarting)return;gameStarting=true;try{await nextWord();console.log("LiveAI: first game word generated automatically.");}catch(e){console.log("LiveAI: waiting for the AI model:",e.message);}finally{gameStarting=false;}};
+  setTimeout(boot,1200);
+});
