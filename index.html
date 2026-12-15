@@ -56,9 +56,36 @@ button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:g
  </section>
  <section class="page" id="page-activity"><div class="card"><div class="card-head"><span class="panel-title">Historique des mots</span><span class="tag" id="activityCount">0 mot</span></div><div id="activityList" class="empty">Aucun mot généré pour le moment.</div></div></section>
  <section class="page" id="page-preview"><div class="eyebrow">SORTIE SPECTATEURS</div><h2 style="font-size:22px;margin:0 0 7px">Aperçu du live</h2><p class="muted" style="font-size:12px;margin:0 0 20px">Aperçu de principe de ce qui pourra être capturé dans ton logiciel de diffusion.</p><div class="preview"><span class="preview-badge">● LIVE AI</span><div class="preview-inner"><div class="preview-logo">L</div><strong id="previewText">Le prochain mot arrive…</strong><p>Un nouveau défi se prépare</p></div></div><div class="notice">Le mot secret n'est volontairement pas affiché dans cet aperçu. Cette page est une maquette visuelle, pas encore une sortie caméra virtuelle.</div></section>
- <section class="page" id="page-settings"><div class="card"><div class="panel-title">Paramètres du studio</div><div class="row"><div><strong>Choix automatique au démarrage</strong><small>Demander un mot à Gemma dès l'ouverture</small></div><button class="switch on" id="autoSwitch" aria-label="Activer le choix automatique"></button></div><div class="row"><div><strong>Masquer le mot dans l'aperçu public</strong><small>Évite de révéler le mot aux spectateurs</small></div><button class="switch on" id="privacySwitch" aria-label="Masquer le mot dans l'aperçu"></button></div><label class="field-label" for="serverUrl">Adresse du moteur local</label><input class="field" id="serverUrl" value="http://127.0.0.1:8080" readonly><div class="notice">Pour modifier le serveur, change l'adresse dans le code de configuration du studio. Le moteur doit rester lancé séparément.</div></div></section>
+ <section class="page" id="page-settings"><div class="card"><div class="panel-title">Paramètres du studio</div><div class="row"><div><strong>Choix automatique au démarrage</strong><small>Demander un mot à Gemma dès l'ouverture</small></div><button class="switch on" id="autoSwitch" aria-label="Activer le choix automatique"></button></div><div class="row"><div><strong>Masquer le mot dans l'aperçu public</strong><small>Évite de révéler le mot aux spectateurs</small></div><button class="switch on" id="privacySwitch" aria-label="Masquer le mot dans l'aperçu"></button></div><label class="field-label" for="serverUrl">Adresse du moteur local</label><input class="field" id="serverUrl" value="http://127.0.0.1:8080" readonly><div class="notice">Pour modifier le serveur, change l'adresse dans le code de configuration du studio. Le moteur doit rester lancé séparément.</div></div>
+  <div class="card" style="margin-top:15px"><div class="panel-title">Connexion TikTok LIVE</div>
+   <p class="muted" style="font-size:12px;line-height:1.6">Saisis le nom d'utilisateur du compte qui diffuse en direct, sans le symbole @. Le moteur LiveAI doit être lancé sur ce même ordinateur.</p>
+   <label class="field-label" for="tiktokUsername">Nom d'utilisateur TikTok</label>
+   <input class="field" id="tiktokUsername" placeholder="ex. nomducompte">
+   <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:13px"><button class="primary" id="tiktokConnect">Connecter au LIVE</button><button class="secondary" id="tiktokDisconnect">Déconnecter</button></div>
+   <div class="notice" id="tiktokStatus">TikTok : non connecté. La connexion fonctionne uniquement pendant un LIVE public accessible.</div>
+  </div></section>
 </main></div>
 <script>
+const ENGINE_URL="http://127.0.0.1:8787";
+async function tiktokRequest(path,body){
+ const response=await fetch(ENGINE_URL+path,{method:body===undefined?"GET":"POST",headers:body===undefined?{}:{"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Moteur LiveAI inaccessible");
+ return data;
+}
+$("tiktokConnect").addEventListener("click",async()=>{
+ const username=$("tiktokUsername").value.trim().replace(/^@/,"");
+ if(!username){$("tiktokStatus").textContent="Entre d'abord ton nom d'utilisateur TikTok.";return;}
+ $("tiktokStatus").textContent="Connexion à TikTok en cours…";
+ try{const data=await tiktokRequest("/tiktok/connect",{username});$("tiktokStatus").textContent="TikTok : "+(data.status||"connecté")+" · @"+username;}
+ catch(e){$("tiktokStatus").textContent="Connexion impossible : "+e.message;}
+});
+$("tiktokDisconnect").addEventListener("click",async()=>{
+ try{await tiktokRequest("/tiktok/disconnect");$("tiktokStatus").textContent="TikTok : déconnecté.";}
+ catch(e){$("tiktokStatus").textContent="Déconnexion impossible : "+e.message;}
+});
+async function refreshTikTokStatus(){try{const d=await tiktokRequest("/status");$("tiktokStatus").textContent="TikTok : "+(d.tiktok||"état inconnu");}catch{$("tiktokStatus").textContent="Moteur LiveAI inaccessible. Lance le moteur sur cet ordinateur.";}}
+refreshTikTokStatus();
 const pages={home:"Tableau de bord",game:"Jeu · Cherche le mot",ai:"Intelligence artificielle",activity:"Activité",preview:"Aperçu du live",settings:"Paramètres"};
 const navButtons=[...document.querySelectorAll("[data-page]")];
 function showPage(name){if(!pages[name])return;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));navButtons.forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("pageTitle").textContent=pages[name]}
