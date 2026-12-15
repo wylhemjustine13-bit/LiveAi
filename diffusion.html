@@ -114,6 +114,13 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
    if(msg.type==="word"){blanks.textContent=Array.from({length:d.length||6},()=>"＿").join(" ");blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
    if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
+   if(msg.type==="gift")line("🎁 "+(d.user||"Spectateur"),"a envoyé "+(d.count>1?d.count+" × ":"")+ (d.gift||"un cadeau"));
+   if(msg.type==="follow")line("💙 "+(d.user||"Spectateur"),"s'est abonné au compte !");
+   if(msg.type==="subscribe")line("⭐ "+(d.user||"Spectateur"),"a pris un abonnement !");
+   if(msg.type==="share")line("↗ "+(d.user||"Spectateur"),"a partagé le LIVE.");
+   if(msg.type==="like")line("💠 "+(d.user||"Spectateur"),"a envoyé "+(d.count||1)+" J'aime.");
+   if(msg.type==="member")line("👋 "+(d.user||"Spectateur"),"a rejoint le LIVE.");
+   if(msg.type==="audience")sayToast("👀 "+(d.viewers||0)+" personnes dans le LIVE");
    if(msg.type==="assistantReply"){
     const reply=String(d.text||"");line("🤖 LiveAI",reply);robotState("talking");
     if(voiceUnlocked && "speechSynthesis" in window && reply){
