@@ -89,12 +89,12 @@ const server=http.createServer(async(req,res)=>{
       }else if(d.provider==="LiteRT-LM"){
         const endpoint=String(d.endpoint||"").replace(/\\/$/,"");
         let parsed;try{parsed=new URL(endpoint);}catch{return json(res,400,{ok:false,error:"Adresse du téléphone invalide."});}
-        if(parsed.protocol!=="http:"||!/^https?:$/.test(parsed.protocol))return json(res,400,{ok:false,error:"Le moteur du téléphone doit être accessible sur le réseau local."});
+        if(parsed.protocol!=="http:")return json(res,400,{ok:false,error:"Utilise l’adresse HTTP locale du moteur Android."});
         activeAIUrl=endpoint;activeAIModel=String(d.model||"litertlm");activeProvider="LiteRT-LM";
       }else return json(res,400,{ok:false,error:"Choisis GGUF ou LiteRT-LM."});
       const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(5000)});
       if(!check.ok)throw new Error("Le modèle sélectionné ne répond pas.");
-      if(!word){gameStarting=true;try{await nextWord();}finally{gameStarting=false;}}
+      gameStarting=true;try{await nextWord();}finally{gameStarting=false;}
       return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,gameReady:Boolean(word)});
     }catch(e){return json(res,503,{ok:false,error:e.message||"Modèle indisponible."});}
   }
