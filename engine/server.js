@@ -87,7 +87,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(req.method==="POST"&&url.pathname==="/model/load"){
     if(modelLoading)return json(res,409,{ok:false,error:"Un chargement est déjà en cours."});
-    const originalName=String(req.headers["x-model-name"]||"model.litertlm");
+    const originalName=decodeURIComponent(String(req.headers["x-model-name"]||"model.litertlm"));
     if(!/^[a-zA-Z0-9._ -]+\.litertlm$/i.test(originalName))return json(res,400,{ok:false,error:"Sélectionne un fichier .litertlm valide."});
     const declaredSize=Number(req.headers["content-length"]||0);
     if(declaredSize>6*1024*1024*1024)return json(res,413,{ok:false,error:"Le fichier dépasse la limite de 6 Go."});
