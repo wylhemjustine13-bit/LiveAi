@@ -16,6 +16,10 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 .podium .first{height:42px;width:36px;background:#5967d5;font-size:20px}
 .podium .second,.podium .third{height:25px}
 .podium .third{height:20px}
+.podium span{position:relative;border-radius:7px 7px 2px 2px;padding:3px 2px 2px;overflow:hidden;min-width:38px}
+.podium .podium-name{display:block;max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:600;line-height:1.1}
+.podium .podium-score{display:block;font-size:9px;color:#bfefff;line-height:1.1}
+.voice-button{appearance:none;border:1px solid rgba(151,190,255,.65);border-radius:10px;background:rgba(5,14,75,.82);color:#fff;padding:7px 10px;font:600 11px Inter,Segoe UI,Arial,sans-serif;cursor:pointer}
 .game{position:absolute;z-index:2;top:14.5%;left:10%;width:80%;height:17.5%;min-height:125px;border:4px solid #777bb1;border-radius:39px;background:rgba(6,16,146,.78);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8px 12px}
 .game h1{font-size:clamp(20px,5.5vw,26px);line-height:1.1;margin:0;font-weight:800}
 .blanks{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:.18em;margin-top:22px;white-space:nowrap;max-width:100%;overflow:hidden}
@@ -42,8 +46,8 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
-<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><span class="model-name" id="modelName">Vérification du modèle…</span></div>
+<header class="top"><div class="brand">LiveAI</div><div class="podium" id="podium" aria-label="Podium des meilleurs participants"><span class="second" data-place="2">2<span class="podium-name">—</span><span class="podium-score">0 pt</span></span><span class="first" data-place="1">1<span class="podium-name">—</span><span class="podium-score">0 pt</span></span><span class="third" data-place="3">3<span class="podium-name">—</span><span class="podium-score">0 pt</span></span></div></header>
+<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><button class="voice-button" id="enableVoice" type="button">Activer la voix</button><span class="model-name" id="modelName">Vérification du modèle…</span></div>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
 <div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
 <div class="robot-wrap idle" aria-label="Robot animateur 3D"><canvas class="robot-canvas" id="robot3d" role="img" aria-label="Robot animateur en trois dimensions"></canvas></div>
@@ -53,6 +57,9 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
  const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
  const modelName=document.getElementById("modelName");
+ const voiceButton=document.getElementById("enableVoice");
+ voiceButton.addEventListener("click",()=>{voiceUnlocked=true;voiceButton.textContent="Voix activée";voiceButton.disabled=true;voiceButton.style.opacity=".65";sayToast("Voix du robot activée");});
+ function renderPodium(ranking){for(let place=1;place<=3;place++){const slot=document.querySelector(`[data-place="${place}"]`);const item=ranking[place-1];slot.querySelector(".podium-name").textContent=item?item.user:"—";slot.querySelector(".podium-score").textContent=item?item.score+" pt"+(item.score>1?"s":""):"0 pt";}}
  document.getElementById("openModelStudio").addEventListener("click",chooseGGUF);
  async function chooseGGUF(){modelName.textContent="Ouverture des fichiers Windows…";try{const response=await fetch(ENGINE+"/model/pick-gguf",{method:"POST"});const data=await response.json();if(data.cancelled){modelName.textContent="Aucun modèle sélectionné";return;}if(!response.ok||!data.ok)throw new Error(data.error||"Impossible de charger le modèle.");modelName.textContent="GGUF · "+data.file+" · connecté";sayToast("Modèle GGUF prêt");start();}catch(e){modelName.textContent="Erreur de chargement du modèle";sayToast(e.message||"Impossible d’ouvrir les fichiers Windows");}}
  let voiceUnlocked=false;
@@ -66,7 +73,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   const events=new EventSource(ENGINE+"/events");
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
    if(msg.type==="word"){renderBlanks(d.length,d.firstLetter);blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
-   if(msg.type==="model"&&d.state==="ready")modelName.textContent=(d.provider||"IA")+" · "+(d.model||d.name||"prêt");
+   if(msg.type==="hint"){blanks.textContent=d.masked||blanks.textContent;blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");sayToast("Nouvel indice : "+d.revealed+"/"+d.total+" lettres");}\n   if(msg.type==="podium")renderPodium(d.ranking||[]);\n   if(msg.type==="model"&&d.state==="ready")modelName.textContent=(d.provider||"IA")+" · "+(d.model||d.name||"prêt");
    if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
    if(msg.type==="gift")line("🎁 "+(d.user||"Spectateur"),"a envoyé "+(d.count>1?d.count+" × ":"")+ (d.gift||"un cadeau"));
    if(msg.type==="follow")line("💙 "+(d.user||"Spectateur"),"s'est abonné au compte !");
