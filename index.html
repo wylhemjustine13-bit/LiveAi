@@ -91,6 +91,7 @@ const pages={home:"Tableau de bord",game:"Jeu · Cherche le mot",ai:"Intelligenc
 const navButtons=[...document.querySelectorAll("[data-page]")];
 function showPage(name){if(!pages[name])return;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));navButtons.forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("pageTitle").textContent=pages[name]}
 navButtons.forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+if(location.hash==="#ai")showPage("ai");
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
 let words=[];
 function setConnection(ok,message){["sideDot","topDot","aiDot"].forEach(id=>$(id).className="dot "+(ok?"online":"offline"));$("sideEngine").textContent=ok?"Gemma : connecté":"Gemma : hors ligne";$("topStatus").textContent=ok?"Gemma connecté":"Gemma indisponible";$("homeEngine").textContent=ok?"Connecté":"Hors ligne";$("homeEngineSub").textContent=ok?"API locale opérationnelle":"Vérifie llama-server · port 8080";$("aiState").textContent=ok?"Connecté":"Indisponible";$("apiState").textContent=ok?"API disponible":"Échec de connexion";$("aiMessage").textContent=message}
