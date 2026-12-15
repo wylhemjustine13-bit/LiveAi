@@ -20,14 +20,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 .game h1{font-size:clamp(20px,5.5vw,26px);line-height:1.1;margin:0;font-weight:800}
 .blanks{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:.18em;margin-top:22px;white-space:nowrap;max-width:100%;overflow:hidden}
 .robot-wrap{position:absolute;z-index:1;left:50%;bottom:2.2%;transform:translateX(-50%);width:min(78vw,360px);height:55%;display:flex;align-items:flex-end;justify-content:center}
-.robot{height:100%;width:100%;max-width:360px;filter:drop-shadow(0 13px 15px rgba(0,0,0,.32));transform-origin:50% 85%;animation:robotIdle 3.2s ease-in-out infinite}
-@keyframes robotIdle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(1deg)}}
-.robot-wrap.talking .robot{animation:robotTalk .35s ease-in-out infinite alternate}
-.robot-wrap.thinking .robot{animation:robotThink 1.1s ease-in-out infinite}
-.robot-wrap.celebrate .robot{animation:robotWin .65s ease-in-out 3}
-@keyframes robotTalk{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.025)}}
-@keyframes robotThink{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-5px)}}
-@keyframes robotWin{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-24px) rotate(7deg)}}
+.robot-canvas{display:block;width:100%;height:100%;max-width:360px;filter:drop-shadow(0 13px 15px rgba(0,0,0,.32));outline:none}
 .blanks.reveal{animation:lettersIn .5s ease both}
 @keyframes lettersIn{from{opacity:0;transform:translateY(12px);letter-spacing:.5em}to{opacity:1;transform:translateY(0)}}
 .chat-feed{position:absolute;z-index:3;left:14px;bottom:15px;width:min(62%,300px);display:flex;flex-direction:column;gap:5px;pointer-events:none}
@@ -51,50 +44,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 <div class="model-picker"><span class="model-button">Moteur IA</span><span class="model-name" id="modelName">Vérification du modèle…</span></div>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
 <div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
-<div class="robot-wrap" aria-label="Robot animateur">
-<svg class="robot" viewBox="0 0 360 470" role="img" aria-label="Robot blanc et turquoise">
-<defs>
- <linearGradient id="shell" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fffdf5"/><stop offset=".55" stop-color="#d9d4c8"/><stop offset="1" stop-color="#9f9b91"/></linearGradient>
- <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#356276"/><stop offset=".5" stop-color="#123447"/><stop offset="1" stop-color="#071b2c"/></linearGradient>
- <linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4be5f4"/><stop offset="1" stop-color="#079ab7"/></linearGradient>
- <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b8b3a9"/></linearGradient>
-</defs>
-<!-- antenna -->
-<path d="M180 31V10" stroke="#d7d2c8" stroke-width="8" stroke-linecap="round"/><circle cx="180" cy="8" r="8" fill="#42d9ee"/>
-<!-- legs -->
-<path d="M119 322Q105 365 115 412L151 420Q169 374 165 330Z" fill="url(#dark)" stroke="#8c9a9a" stroke-width="4"/>
-<path d="M195 330Q190 376 209 420L246 412Q255 367 239 322Z" fill="url(#dark)" stroke="#8c9a9a" stroke-width="4"/>
-<path d="M126 352l32 8M120 374l39 7M207 360l37-8M211 383l39-8" stroke="#456b78" stroke-width="5" stroke-linecap="round"/>
-<path d="M105 405Q81 423 94 445Q110 461 153 453Q171 448 164 426Q157 407 105 405Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
-<path d="M207 426Q200 448 218 453Q259 461 275 445Q287 423 263 405Q211 407 207 426Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
-<!-- body -->
-<path d="M100 260Q104 227 144 218H216Q256 227 260 260L274 333Q269 382 225 389H135Q91 382 86 333Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="4"/>
-<path d="M123 268Q180 244 237 268L246 327Q242 355 216 361H144Q118 355 114 327Z" fill="#e6e1d6"/>
-<path d="M145 291Q180 280 215 291L226 310L212 341H148L133 310Z" fill="url(#cyan)" stroke="#63ddeb" stroke-width="3"/>
-<circle cx="150" cy="304" r="7" fill="#8af5fa" opacity=".65"/>
-<!-- arms -->
-<path d="M96 256Q70 255 57 281L42 342Q39 363 56 370Q72 375 82 354L105 300Z" fill="url(#dark)" stroke="#87989a" stroke-width="4"/>
-<path d="M264 256Q290 255 303 281L318 342Q321 363 304 370Q288 375 278 354L255 300Z" fill="url(#dark)" stroke="#87989a" stroke-width="4"/>
-<path d="M43 341Q27 363 43 385Q55 402 70 390Q83 380 73 360Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
-<path d="M317 341Q333 363 317 385Q305 402 290 390Q277 380 287 360Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
-<!-- shoulders -->
-<path d="M89 258Q65 256 58 282Q70 299 98 296L113 276Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
-<path d="M271 258Q295 256 302 282Q290 299 262 296L247 276Z" fill="url(#shell)" stroke="#aaa69d" stroke-width="3"/>
-<!-- neck -->
-<path d="M142 205H218V241Q180 262 142 241Z" fill="url(#dark)" stroke="#8c9691" stroke-width="4"/>
-<!-- side ear pods -->
-<rect x="28" y="104" width="48" height="112" rx="23" fill="url(#dark)" stroke="#aaa99f" stroke-width="4"/>
-<rect x="284" y="104" width="48" height="112" rx="23" fill="url(#dark)" stroke="#aaa99f" stroke-width="4"/>
-<!-- head shell -->
-<path d="M180 18Q70 18 58 111L52 159Q49 247 113 261Q180 278 247 261Q311 247 308 159L302 111Q290 18 180 18Z" fill="url(#shell)" stroke="#a9a59c" stroke-width="4"/>
-<path d="M93 71Q180 38 267 71" fill="none" stroke="#fff" stroke-width="4" opacity=".65"/>
-<path d="M95 45Q79 103 83 145" fill="none" stroke="#c8c3b9" stroke-width="2" opacity=".8"/>
-<path d="M265 45Q281 103 277 145" fill="none" stroke="#c8c3b9" stroke-width="2" opacity=".8"/>
-<!-- face -->
-<path d="M87 116Q91 78 132 73H228Q269 78 273 116L278 181Q278 232 231 239H129Q82 232 82 181Z" fill="url(#dark)" stroke="#b9b5aa" stroke-width="5"/>
-<ellipse cx="126" cy="161" rx="18" ry="29" fill="url(#cyan)"/><ellipse cx="234" cy="161" rx="18" ry="29" fill="url(#cyan)"/>
-<ellipse cx="126" cy="161" rx="9" ry="19" fill="#6df4fa" opacity=".45"/><ellipse cx="234" cy="161" rx="9" ry="19" fill="#6df4fa" opacity=".45"/>
-</svg></div>
+<div class="robot-wrap idle" aria-label="Robot animateur 3D"><canvas class="robot-canvas" id="robot3d" role="img" aria-label="Robot animateur en trois dimensions"></canvas></div>
 <script>
 (()=> {
  const ENGINE="http://127.0.0.1:8787";
@@ -140,6 +90,60 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  if(handle){post("/tiktok/connect",{username:handle}).catch(()=>sayToast("Connexion TikTok indisponible"));}
  start();
 })();
+</script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+const canvas=document.getElementById("robot3d"),wrap=document.querySelector(".robot-wrap");
+if(canvas&&wrap){
+ const scene=new THREE.Scene();
+ const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.4,8.8);camera.lookAt(0,1.15,0);
+ const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+ scene.add(new THREE.HemisphereLight(0xdffaff,0x26304f,2.1));
+ const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(4,6,7);scene.add(key);
+ const rim=new THREE.PointLight(0x24dfff,22,12);rim.position.set(-3,2,3);scene.add(rim);
+ const shell=new THREE.MeshStandardMaterial({color:0xe8edf2,metalness:.48,roughness:.27});
+ const edge=new THREE.MeshStandardMaterial({color:0x899aa9,metalness:.7,roughness:.25});
+ const dark=new THREE.MeshStandardMaterial({color:0x102338,metalness:.65,roughness:.22});
+ const cyan=new THREE.MeshStandardMaterial({color:0x26dff4,emissive:0x087d9d,emissiveIntensity:1.6,metalness:.35,roughness:.2});
+ const white=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x8beeff,emissiveIntensity:.3});
+ const root=new THREE.Group();scene.add(root);
+ const make=(geo,mat,parent,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);parent.add(m);return m;};
+ const sphere=(mat,parent,pos,scale)=>make(new THREE.SphereGeometry(1,32,24),mat,parent,pos,scale);
+ const limb=(parent,from,to,r,mat)=>{const v=new THREE.Vector3(...to).sub(new THREE.Vector3(...from));const m=make(new THREE.CylinderGeometry(r,r,v.length(),20),mat,parent,[(from[0]+to[0])/2,(from[1]+to[1])/2,(from[2]+to[2])/2]);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return m;};
+ // Legs and feet
+ for(const x of [-.48,.48]){limb(root,[x*.8,-.25,0],[x,-1.15,0],.17,dark);sphere(edge,root,[x,-1.18,0],[.22,.13,.29]);sphere(shell,root,[x,-1.34,.08],[.34,.16,.43]);}
+ // Torso, chest panel and glowing core
+ const torso=make(new THREE.SphereGeometry(1,40,32),shell,root,[0,.05,0],[.83,.93,.48]);
+ make(new THREE.BoxGeometry(1.03,.86,.12),dark,root,[0,.12,.43],[1,1,1]);
+ make(new THREE.BoxGeometry(.78,.58,.1),cyan,root,[0,.12,.51]);
+ sphere(white,root,[0,.12,.59],[.12,.12,.05]);
+ // Shoulder joints and articulated arms
+ const arms=[];
+ for(const side of [-1,1]){const g=new THREE.Group();g.position.set(side*.76,.53,0);root.add(g);sphere(edge,g,[0,0,0],[.25,.25,.25]);limb(g,[0,-.08,0],[side*.12,-.73,.02],.15,dark);sphere(shell,g,[side*.12,-.77,.04],[.2,.22,.2]);limb(g,[side*.12,-.77,.04],[side*.1,-1.08,.12],.11,edge);sphere(shell,g,[side*.1,-1.12,.14],[.23,.2,.22]);arms.push(g);}
+ // Neck, head and visor
+ limb(root,[0,.83,0],[0,1.15,0],.16,edge);
+ const head=new THREE.Group();head.position.set(0,1.72,0);root.add(head);
+ sphere(shell,head,[0,0,0],[.83,.67,.57]);
+ sphere(dark,head,[0,-.03,.43],[.68,.39,.2]);
+ for(const x of [-.29,.29])sphere(cyan,head,[x,.02,.59],[.105,.13,.06]);
+ const mouth=make(new THREE.BoxGeometry(.22,.035,.035),cyan,head,[0,-.23,.61]);
+ limb(head,[0,.61,0],[0,.91,0],.055,edge);sphere(cyan,head,[0,.96,0],[.13,.13,.13]);
+ // Small side ear modules
+ for(const x of [-.83,.83]){sphere(edge,head,[x,-.02,0],[.16,.22,.18]);sphere(cyan,head,[x*1.08,-.02,.08],[.07,.1,.07]);}
+ const resize=()=>{const r=wrap.getBoundingClientRect();const w=Math.max(1,r.width),h=Math.max(1,r.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};new ResizeObserver(resize).observe(wrap);resize();
+ const clock=new THREE.Clock();
+ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime(),state=["talking","thinking","celebrate"].find(x=>wrap.classList.contains(x))||"idle";
+  root.position.y=state==="celebrate"?Math.abs(Math.sin(t*7))*.22:Math.sin(t*1.8)*.055;
+  root.rotation.y=Math.sin(t*.7)*.07;head.rotation.y=Math.sin(t*1.2)*.08;
+  if(state==="thinking"){head.rotation.z=Math.sin(t*2)*.13;arms[1].rotation.z=-.42;}
+  else {head.rotation.z=0;arms[1].rotation.z=0;}
+  if(state==="talking"){mouth.scale.y=.7+Math.abs(Math.sin(t*15))*.9;head.position.y=1.72+Math.sin(t*12)*.025;}
+  else {mouth.scale.y=1;head.position.y=1.72;}
+  if(state==="celebrate"){arms[0].rotation.z=Math.sin(t*9)*.8;arms[1].rotation.z=-Math.sin(t*9)*.8;}
+  else if(state!=="thinking"){arms[0].rotation.z=Math.sin(t*1.8)*.04;arms[1].rotation.z=0;}
+  renderer.render(scene,camera);
+ }animate();
+}
 </script>
 </body>
 </html>
