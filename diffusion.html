@@ -20,7 +20,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 .game h1{font-size:clamp(20px,5.5vw,26px);line-height:1.1;margin:0;font-weight:800}
 .blanks{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:.18em;margin-top:22px;white-space:nowrap;max-width:100%;overflow:hidden}
 .robot-wrap{position:absolute;z-index:1;left:50%;bottom:-1%;transform:translateX(-50%);width:min(76vw,760px);height:77%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
-.robot-canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 22px 28px rgba(0,0,0,.42));outline:none}
+.robot-canvas{display:block;width:100%;height:100%;min-height:320px;filter:drop-shadow(0 22px 28px rgba(0,0,0,.42));outline:none}
 @media(min-width:700px){.robot-wrap{width:min(58vw,760px);height:79%;bottom:-2%}}
 @media(max-height:650px){.robot-wrap{height:68%;width:min(65vw,620px);bottom:-1%}}
 .blanks.reveal{animation:lettersIn .5s ease both}
@@ -98,8 +98,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const canvas=document.getElementById("robot3d"),wrap=document.querySelector(".robot-wrap");
 if(canvas&&wrap){
  const scene=new THREE.Scene();
- const camera=new THREE.PerspectiveCamera(29,1,.1,100);
- camera.position.set(0,1.05,10.8);camera.lookAt(0,.35,0);
+ const camera=new THREE.PerspectiveCamera(37,1,.1,100);
+ camera.position.set(0,.72,10.8);camera.lookAt(0,.62,0);
  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
  renderer.outputColorSpace=THREE.SRGBColorSpace;
