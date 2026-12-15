@@ -32,6 +32,7 @@ function cors(req,res) {
   }
   res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers","Content-Type,X-Model-Name");
+  res.setHeader("Access-Control-Allow-Private-Network","true");
 }
 function json(res,status,obj){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(obj));}
 async function gemma(prompt, system, max_tokens=80) {
@@ -86,13 +87,16 @@ const server=http.createServer(async(req,res)=>{
     if(modelLoading)return json(res,409,{ok:false,error:"Un chargement de modèle est déjà en cours."});
     modelLoading=true;publish("model",{state:"loading",provider:"GGUF"});
     try{
-      const dialogScript="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::EnableVisualStyles(); $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Title='Choisir un modèle GGUF pour LiveAI'; $d.Filter='Modèle GGUF (*.gguf)|*.gguf|Tous les fichiers (*.*)|*.*'; $d.CheckFileExists=$true; if($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){[Console]::WriteLine($d.FileName)}";
+      const dialogScript="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::EnableVisualStyles(); $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Title='Choisir un modèle GGUF pour LiveAI'; $d.Filter='Modèle GGUF (*.gguf)|*.gguf|Tous les fichiers (*.*)|*.*'; $d.CheckFileExists=$true; $d.Multiselect=$false; if($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){[Console]::WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($d.FileName)))}";
       const picked=await execFileAsync("powershell.exe",["-NoProfile","-STA","-Command",dialogScript],{windowsHide:false,timeout:0,maxBuffer:1024*1024});
-      const modelPath=String(picked.stdout||"").trim().split(/\r?\n/).filter(Boolean).pop()||"";
+      const encodedPath=String(picked.stdout||"").trim().split(/\r?\n/).filter(Boolean).pop()||"";
+      const modelPath=encodedPath?Buffer.from(encodedPath,"base64").toString("utf8"):"";
       if(!modelPath)return json(res,200,{ok:false,cancelled:true,message:"Sélection annulée."});
       if(!existsSync(modelPath))throw new Error("Le fichier sélectionné est introuvable.");
-      const executable=process.env.LLAMA_SERVER_EXE||"C:\\Users\\azerty\\Downloads\\llama-b13269-bin-win-cpu-x64\\llama-server.exe";
-      if(!existsSync(executable))throw new Error("llama-server.exe introuvable. Configure son emplacement dans LLAMA_SERVER_EXE.");
+      const candidates=[process.env.LLAMA_SERVER_EXE,join(process.env.USERPROFILE||"","Downloads","llama-b13269-bin-win-cpu-x64","llama-server.exe"),join(process.env.USERPROFILE||"","Downloads","llama.cpp","llama-server.exe"),join(process.env.USERPROFILE||"","llama-server.exe")].filter(Boolean);
+      let executable=candidates.find(path=>existsSync(path))||"";
+      if(!executable){try{const found=await execFileAsync("where.exe",["llama-server.exe"],{windowsHide:true,timeout:5000});executable=String(found.stdout||"").split(/\r?\n/).map(x=>x.trim()).find(x=>x&&existsSync(x))||"";}catch{}}
+      if(!executable)throw new Error("LiveAI ne trouve pas llama-server.exe. Vérifie son installation dans Téléchargements.");
       if(llamaProcess){llamaProcess.kill();llamaProcess=null;}
       const port=Number(process.env.LIVEAI_GGUF_PORT||8081);
       const child=spawn(executable,["-m",modelPath,"--alias","liveai-gguf","--host","127.0.0.1","--port",String(port),"-c","2048","-t","4","-ngl","0","--reasoning","off"],{windowsHide:true,stdio:"ignore"});
