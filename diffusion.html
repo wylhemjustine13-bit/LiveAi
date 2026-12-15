@@ -32,6 +32,8 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 .chat-feed{position:absolute;z-index:3;left:14px;bottom:15px;width:min(62%,300px);display:flex;flex-direction:column;gap:5px;pointer-events:none}
 .chat-line{font-size:12px;line-height:1.25;background:rgba(2,8,45,.62);border-left:3px solid #45d9f2;border-radius:5px;padding:5px 8px;max-width:100%;overflow-wrap:anywhere;animation:chatIn .25s ease both;text-shadow:0 1px 2px #000}
 .chat-line b{color:#69e9ff}
+.chat-line.ai-line{border-left-color:#b89aff;background:rgba(22,10,75,.9);padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 3px 14px rgba(0,0,0,.2)}
+.chat-line.ai-line b{color:#d7c3ff}
 @keyframes chatIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 .toast{position:absolute;z-index:4;left:50%;top:37%;transform:translate(-50%,-50%);background:rgba(4,16,75,.9);border:1px solid #4ce4f6;border-radius:14px;padding:10px 18px;font-weight:800;opacity:0;pointer-events:none}
 .toast.show{animation:toastPop 2.2s ease both}
@@ -66,7 +68,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
  function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
  function renderBlanks(length,firstLetter){blanks.textContent=Array.from({length:length||6},(_,i)=>i===0?(firstLetter||"＿"):"＿").join(" ");}
- function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
+ function line(user,text,isAI=false){const el=document.createElement("div");el.className="chat-line"+(isAI?" ai-line":"");const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);const lifetime=isAI?18000:12000;el.dataset.expires=String(Date.now()+lifetime);setTimeout(()=>{if(el.isConnected)el.remove();},lifetime);while(feed.children.length>6){const oldest=[...feed.children].find(item=>!item.classList.contains("ai-line"))||feed.firstElementChild;if(oldest)oldest.remove();}}
  async function post(path,data={}){const r=await fetch(ENGINE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||"Moteur local indisponible");return d;}
  async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error("Moteur local indisponible");const status=await r.json();modelName.textContent=status.modelConnected?(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté":"Modèle en attente";if(!status.modelConnected){robotState("idle");setTimeout(start,5000);return;}if(status.modelConnected&&status.gameReady&&status.wordLength){renderBlanks(status.wordLength,status.firstLetter);modelName.textContent=(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté";robotState("idle");return;}robotState("thinking");await post("/word");}catch(e){modelName.textContent="En attente du moteur sur le PC";sayToast("En attente du moteur IA");setTimeout(start,5000);}}
  try{
@@ -85,7 +87,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
    if(msg.type==="member")line("👋 "+(d.user||"Spectateur"),"a rejoint le LIVE.");
    if(msg.type==="audience")sayToast("👀 "+(d.viewers||0)+" personnes dans le LIVE");
    if(msg.type==="assistantReply"){
-    const reply=String(d.text||"");line("🤖 LiveAI",reply);robotState("talking");
+    const reply=String(d.text||"");line("🤖 LiveAI",reply,true);robotState("talking");
     if(voiceUnlocked && "speechSynthesis" in window && reply){
       window.speechSynthesis.cancel();
       const utterance=new SpeechSynthesisUtterance(reply);utterance.lang="fr-FR";utterance.rate=1;utterance.pitch=1.05;
