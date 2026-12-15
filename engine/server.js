@@ -79,13 +79,14 @@ const server=http.createServer(async(req,res)=>{
   cors(req,res);
   if(req.method==="OPTIONS"){res.writeHead(204);return res.end();}
   const url=new URL(req.url,"http://localhost");
+  url.pathname=url.pathname.replace(/\\/+$/,"")||"/";
   if(req.method==="GET"&&url.pathname==="/events"){
     res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache","Connection":"keep-alive"});
     res.write("event: ready\ndata: {}\n\n");clients.add(res);req.on("close",()=>clients.delete(res));return;
   }
   if(req.method==="GET"&&url.pathname==="/admin/status"){return json(res,200,{ok:true,word,gameReady:Boolean(word),wordLength:word.length,firstLetter:word?word[0]:""});}
   if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,selectedFile:selectedGGUF?selectedGGUF.slice(Math.max(selectedGGUF.lastIndexOf("\\"),selectedGGUF.lastIndexOf("/"))+1):"",gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
-  if(req.method==="POST"&&url.pathname==="/model/pick-gguf"){
+  if(req.method==="POST"&&["/model/pick-gguf","/model/gguf","/pick-gguf","/gguf"].includes(url.pathname)){
     if(process.platform!=="win32")return json(res,501,{ok:false,error:"Le sélecteur automatique de fichiers est disponible sur Windows uniquement."});
     if(modelLoading)return json(res,409,{ok:false,error:"Un chargement de modèle est déjà en cours."});
     modelLoading=true;publish("model",{state:"loading",provider:"GGUF"});
@@ -179,7 +180,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="POST"&&url.pathname==="/demo/comment"){
     let body="";for await(const chunk of req)body+=chunk;const d=JSON.parse(body||"{}");await handleComment(String(d.user||"Invité"),String(d.comment||""));return json(res,200,{ok:true});
   }
-  json(res,404,{error:"Route inconnue"});
+  json(res,404,{ok:false,error:"Route inconnue : "+req.method+" "+url.pathname,available:["GET /status","GET /events","POST /model/pick-gguf","POST /word","POST /tiktok/connect"]});
 });
 setInterval(async()=>{
   if(!word || !connection || Date.now()-lastAudienceActivityAt<22000) return;
