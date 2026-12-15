@@ -95,6 +95,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  const ENGINE="http://127.0.0.1:8787";
  const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
  const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
+ let voiceUnlocked=false;
  function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
  function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
  function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
@@ -105,13 +106,22 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
    if(msg.type==="word"){blanks.textContent=Array.from({length:d.length||6},()=>"＿").join(" ");blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
    if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
-   if(msg.type==="assistantReply"){line("🤖 LiveAI",d.text||"");robotState("talking");setTimeout(()=>robotState("idle"),3500);}
+   if(msg.type==="assistantReply"){
+    const reply=String(d.text||"");line("🤖 LiveAI",reply);robotState("talking");
+    if(voiceUnlocked && "speechSynthesis" in window && reply){
+      window.speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(reply);utterance.lang="fr-FR";utterance.rate=1;utterance.pitch=1.05;
+      window.speechSynthesis.speak(utterance);
+    }
+    setTimeout(()=>robotState("idle"),4500);
+   }
    if(msg.type==="robot")robotState(d.state);
    if(msg.type==="winner"){sayToast("🏆 "+d.user+" a trouvé le mot !");robotState("celebrate");}
    if(msg.type==="error")sayToast(d.message||"Erreur du moteur");
   });
   events.onerror=()=>{};
  }catch{}
+ document.addEventListener("click",()=>{voiceUnlocked=true;},{once:true});
  const params=new URLSearchParams(location.search),handle=params.get("tiktok");
  if(handle){post("/tiktok/connect",{username:handle}).catch(()=>sayToast("Connexion TikTok indisponible"));}
  start();
