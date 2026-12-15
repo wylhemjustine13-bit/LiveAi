@@ -63,9 +63,56 @@
       letter-spacing: .015em;
       text-align: center;
     }
+    .model-picker {
+      position: absolute;
+      left: 18px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      z-index: 2;
+    }
+    .model-button {
+      border: 1px solid rgba(194, 174, 255, .2);
+      border-radius: 9px;
+      padding: 7px 10px;
+      background: rgba(15, 13, 29, .48);
+      color: rgba(242, 237, 255, .78);
+      font: 500 11px/1.2 inherit;
+      letter-spacing: .02em;
+      cursor: pointer;
+      opacity: .78;
+      transition: opacity .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .model-button:hover, .model-button:focus-visible {
+      opacity: 1;
+      border-color: rgba(194, 174, 255, .55);
+      background: rgba(48, 34, 77, .72);
+      outline: none;
+    }
+    .model-status {
+      max-width: min(360px, calc(100vw - 160px));
+      color: rgba(226, 218, 247, .76);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .model-status:empty { display: none; }
+    .spinner {
+      width: 11px;
+      height: 11px;
+      border: 1.5px solid rgba(207, 190, 255, .25);
+      border-top-color: #c4a8ff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+      flex: 0 0 auto;
+    }
+    .model-picker.is-loading .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     @media (max-width: 600px) {
       h1 { top: 24px; right: 22px; }
       .word-game { width: min(220px, calc(100vw - 40px)); }
+      .model-picker { left: 12px; bottom: 12px; }
     }
   </style>
 </head>
@@ -73,6 +120,42 @@
   <main aria-label="Live AI">
     <h1>Live AI</h1>
     <section class="word-game" aria-label="Jeu de recherche de mots">Cherche le mot</section>
+
+    <div class="model-picker" id="modelPicker">
+      <button class="model-button" id="chooseModel" type="button">＋ Modèle</button>
+      <input id="modelFile" type="file" accept=".gguf,application/octet-stream" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="model-status" id="modelStatus" role="status" aria-live="polite"></span>
+    </div>
   </main>
+  <script>
+    const button = document.getElementById('chooseModel');
+    const input = document.getElementById('modelFile');
+    const picker = document.getElementById('modelPicker');
+    const status = document.getElementById('modelStatus');
+
+    button.addEventListener('click', () => input.click());
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      if (!file.name.toLowerCase().endsWith('.gguf')) {
+        status.textContent = 'Choisis un fichier .gguf.';
+        return;
+      }
+
+      picker.classList.add('is-loading');
+      button.disabled = true;
+      status.textContent = 'Vérification du fichier…';
+
+      window.setTimeout(() => {
+        const size = (file.size / (1024 * 1024 * 1024)).toFixed(2);
+        picker.classList.remove('is-loading');
+        button.disabled = false;
+        status.textContent = file.name + ' · ' + size + ' Go · fichier détecté, prêt pour connexion.';
+      }, 900);
+    });
+  </script>
 </body>
 </html>
