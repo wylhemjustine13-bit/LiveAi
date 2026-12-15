@@ -34,16 +34,16 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 @keyframes toastPop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-10px) scale(.96)}}
 .dots{position:absolute;z-index:0;right:-5%;bottom:-1%;width:58%;height:31%;opacity:.9;background-image:radial-gradient(#02052c 2.5px,transparent 3px);background-size:15px 15px;mask-image:radial-gradient(ellipse at 70% 65%,#000 0 45%,transparent 73%);transform:rotate(12deg)}
 @media(max-height:650px){.game{top:13%;height:18%;min-height:108px}.robot-wrap{height:55%;bottom:0}.blanks{margin-top:12px}}
-@media(min-width:700px){.robot-wrap{width:min(40vw,390px)}.game{max-width:560px;left:50%;transform:translateX(-50%)}}
+@media(min-width:700px){.robot-wrap{width:min(68vw,820px);height:82%;bottom:-2%}.game{max-width:560px;left:50%;transform:translateX(-50%)}}
 
 .model-picker{position:absolute;z-index:5;top:52px;left:17px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 34px)}
-.model-button{appearance:none;border:1px solid rgba(151,190,255,.65);border-radius:10px;background:rgba(5,14,75,.82);color:#fff;padding:7px 11px;font:600 12px Inter,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.model-button{appearance:none;border:1px solid rgba(151,190,255,.65);border-radius:10px;background:rgba(5,14,75,.82);color:#fff;padding:7px 11px;font:600 12px Inter,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer}
 .model-name{font-size:11px;color:#dce8ff;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000}
 </style>
 </head>
 <body>
 <header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
-<div class="model-picker"><span class="model-button">Moteur IA</span><span class="model-name" id="modelName">Vérification du modèle…</span></div>
+<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><span class="model-name" id="modelName">Vérification du modèle…</span></div>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
 <div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
 <div class="robot-wrap idle" aria-label="Robot animateur 3D"><canvas class="robot-canvas" id="robot3d" role="img" aria-label="Robot animateur en trois dimensions"></canvas></div>
@@ -53,6 +53,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
  const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
  const modelName=document.getElementById("modelName");
+ document.getElementById("openModelStudio").addEventListener("click",()=>{location.href="index.html#ai";});
  let voiceUnlocked=false;
  function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
  function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
@@ -185,7 +186,7 @@ if(canvas&&wrap){
  // arms with separate shoulder, upper-arm, elbow, forearm and five-finger hands
  const armPivots=[];
  for(const s of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.position.set(s*.78,1.78,0);root.add(shoulder);armPivots.push(shoulder);
+  const shoulder=new THREE.Group();shoulder.position.set(s*1.02,1.78,0);root.add(shoulder);armPivots.push(shoulder);
   ball(shoulder,[0,0,0],[.31,.32,.3],graphite);
   ball(shoulder,[s*.02,0,.05],[.32,.29,.28],titanium);
   const pauldron=mesh(new THREE.SphereGeometry(1,32,24),bright,shoulder,[s*.02,.04,.12],[.36,.3,.28]);pauldron.rotation.z=s*.12;
