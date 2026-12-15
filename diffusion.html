@@ -38,12 +38,12 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 
 .model-picker{position:absolute;z-index:5;top:52px;left:17px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 34px)}
 .model-button{appearance:none;border:1px solid rgba(151,190,255,.65);border-radius:10px;background:rgba(5,14,75,.82);color:#fff;padding:7px 11px;font:600 12px Inter,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer}
-.model-name{font-size:11px;color:#dce8ff;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000}
+.model-name{font-size:11px;color:#dce8ff;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #000}.model-panel{display:none;position:absolute;z-index:8;top:88px;left:17px;width:min(340px,calc(100vw - 34px));padding:16px;border:1px solid #6c8fff;border-radius:14px;background:rgba(3,10,54,.96);box-shadow:0 15px 40px #0008}.model-panel.open{display:block}.model-panel p{font-size:12px;line-height:1.5;color:#dce8ff}.model-panel button{border:1px solid #6c8fff;background:#132a85;color:white;padding:8px 12px;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
 <header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
-<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><span class="model-name" id="modelName">Vérification du modèle…</span></div>
+<div class="model-picker"><button class="model-button" id="openModelStudio" type="button">Moteur IA</button><span class="model-name" id="modelName">Vérification du modèle…</span></div><div class="model-panel" id="modelPanel"><strong>Moteur IA LiveAI</strong><p id="modelPanelStatus">Vérification automatique du modèle local…</p><button id="refreshModel" type="button">Vérifier la connexion</button></div>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
 <div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
 <div class="robot-wrap idle" aria-label="Robot animateur 3D"><canvas class="robot-canvas" id="robot3d" role="img" aria-label="Robot animateur en trois dimensions"></canvas></div>
@@ -53,17 +53,17 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
  const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
  const modelName=document.getElementById("modelName");
- document.getElementById("openModelStudio").addEventListener("click",()=>{location.href="index.html#ai";});
+ document.getElementById("openModelStudio").addEventListener("click",()=>{document.getElementById("modelPanel").classList.toggle("open");});
  let voiceUnlocked=false;
  function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
  function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
- function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
+ function renderBlanks(length,firstLetter){blanks.textContent=Array.from({length:length||6},(_,i)=>i===0?(firstLetter||"＿"):"＿").join(" ");}\n function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
  async function post(path,data={}){const r=await fetch(ENGINE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||"Moteur local indisponible");return d;}
- async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error("Moteur local indisponible");const status=await r.json();modelName.textContent=(status.provider||"IA")+" · "+(status.model||"modèle");if(status.gameReady&&status.wordLength){blanks.textContent=Array.from({length:status.wordLength},()=>"＿").join(" ");robotState("idle");return;}robotState("thinking");await post("/word");}catch(e){modelName.textContent="En attente du moteur sur le PC";sayToast("En attente du moteur IA");setTimeout(start,5000);}}
+ async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error("Moteur local indisponible");const status=await r.json();modelName.textContent=status.modelConnected?(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté":"Modèle en attente";document.getElementById("modelPanelStatus").textContent=status.modelConnected?"Modèle connecté. Le jeu peut générer un mot.":"Modèle non détecté. Lance le moteur local sur cet ordinateur ; LiveAI le détectera automatiquement.";if(status.modelConnected&&status.gameReady&&status.wordLength){renderBlanks(status.wordLength,status.firstLetter);modelName.textContent=(status.provider||"IA")+" · "+(status.model||"modèle")+" · connecté";document.getElementById("modelPanelStatus").textContent="Modèle connecté. Le jeu est prêt.";robotState("idle");return;}robotState("thinking");await post("/word");}catch(e){modelName.textContent="En attente du moteur sur le PC";sayToast("En attente du moteur IA");setTimeout(start,5000);}}
  try{
   const events=new EventSource(ENGINE+"/events");
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
-   if(msg.type==="word"){blanks.textContent=Array.from({length:d.length||6},()=>"＿").join(" ");blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
+   if(msg.type==="word"){renderBlanks(d.length,d.firstLetter);blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
    if(msg.type==="model"&&d.state==="ready")modelName.textContent=(d.provider||"IA")+" · "+(d.model||d.name||"prêt");
    if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
    if(msg.type==="gift")line("🎁 "+(d.user||"Spectateur"),"a envoyé "+(d.count>1?d.count+" × ":"")+ (d.gift||"un cadeau"));
@@ -88,7 +88,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
   });
   events.onerror=()=>{};
  }catch{}
- document.addEventListener("click",()=>{voiceUnlocked=true;},{once:true});
+ document.getElementById("refreshModel").addEventListener("click",start);\n document.addEventListener("click",()=>{voiceUnlocked=true;},{once:true});
  const params=new URLSearchParams(location.search),handle=params.get("tiktok");
  if(handle){post("/tiktok/connect",{username:handle}).catch(()=>sayToast("Connexion TikTok indisponible"));}
  start();
