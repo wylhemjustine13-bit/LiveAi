@@ -104,12 +104,12 @@ function addWord(word){if(!word)return;words.unshift({word,time:new Date().toLoc
 function escapeHtml(s){return String(s).replace(/[&<>"\']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "\'":"&#39;"}[c]))}
 let checkingEngine=false,requestingWord=false,lastKnownLength=0;
 async function checkEngine(){if(checkingEngine)return;checkingEngine=true;try{const response=await fetch(ENGINE_URL+"/status");if(!response.ok)throw Error("Moteur local indisponible");const st=await response.json();setConnection(!!st.modelConnected,st.modelConnected?"Modèle détecté et opérationnel.":(st.modelError||"En attente du modèle."),st);if(st.modelConnected&&!st.gameReady&&$("autoSwitch").classList.contains("on")&&!requestingWord){requestingWord=true;try{await fetch(ENGINE_URL+"/word",{method:"POST"});}finally{requestingWord=false;}}if(st.gameReady&&st.wordLength!==lastKnownLength){lastKnownLength=st.wordLength;$("gameCaption").textContent="Mot prêt. La première lettre est affichée sur la diffusion.";const admin=await fetch(ENGINE_URL+"/admin/status").then(r=>r.json()).catch(()=>null);if(admin&&admin.word)addWord(admin.word);} }catch(e){setConnection(false,"LiveAI ne trouve pas le moteur local. Le tableau de bord et la diffusion utilisent désormais le même état.");}finally{checkingEngine=false;}}
+try{const saved=JSON.parse(localStorage.getItem("liveai.gguf.selection")||"null");if(saved&&saved.pathname&&saved.name){window.liveAIUploadedModel=saved;$("ggufUploadResult").textContent=saved.name+" · "+(saved.size/1024/1024/1024).toFixed(2)+" Go · Importé précédemment (stockage privé).";$("aiMessage").textContent="Modèle importé : "+saved.name+". Il est conservé dans ce navigateur, mais doit encore être chargé par un moteur IA distant.";}}catch(e){console.warn("État du modèle sauvegardé illisible",e);}
 checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").addEventListener("click",checkEngine);if($("chooseGGUF"))$("chooseGGUF").addEventListener("click",()=>{$("ggufBrowserInput").click();});if($("ggufBrowserInput"))$("ggufBrowserInput").addEventListener("change",async()=>{
  const file=$("ggufBrowserInput").files&&$("ggufBrowserInput").files[0],msg=$("aiMessage");
  const progressWrap=$("ggufProgressWrap"),progressBar=$("ggufProgressBar"),result=$("ggufUploadResult");
  if(!file){msg.textContent="Aucun fichier sélectionné.";return;}
- if(!/\\.gguf$/i.test(file.name)){msg.textContent="Choisis un fichier portant l’extension .gguf.";return;}
- if(!key){msg.textContent="Colle d’abord la clé privée d’envoi, puis sélectionne à nouveau ton GGUF.";return;}
+ if(!/\.gguf$/i.test(file.name)){msg.textContent="Choisis un fichier portant l’extension .gguf.";return;}
  const max=4*1024*1024*1024;
  if(file.size>max){msg.textContent="Fichier trop volumineux : la limite actuelle est de 4 Go.";return;}
  progressWrap.style.display="block";progressBar.style.width="0%";result.textContent="";
@@ -119,10 +119,10 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
   const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_");
   const blob=await sdk.upload("gguf/"+safeName,file,{
    access:"private",handleUploadUrl:"/api/upload",multipart:true,
-   clientPayload:JSON.stringify({key}),
    onUploadProgress(p){const percent=Math.max(0,Math.min(100,Math.round(p.percentage||0)));progressBar.style.width=percent+"%";msg.textContent="Envoi du GGUF vers le stockage privé… "+percent+"%";}
   });
-  window.liveAIUploadedModel={pathname:blob.pathname,url:blob.url,name:file.name,size:file.size};
+  window.liveAIUploadedModel={pathname:blob.pathname,name:file.name,size:file.size};
+  try{localStorage.setItem("liveai.gguf.selection",JSON.stringify({pathname:blob.pathname,name:file.name,size:file.size,uploadedAt:new Date().toISOString()}));}catch(storageError){console.warn("Impossible de mémoriser le modèle dans ce navigateur",storageError);}
   progressBar.style.width="100%";
   msg.textContent="Envoi terminé : le fichier est bien stocké dans Vercel Blob privé.";
   result.textContent=file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Stockage privé. Le modèle n’est pas encore exécuté par un moteur IA.";
