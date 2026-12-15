@@ -48,7 +48,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 </head>
 <body>
 <header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
-<div class="model-picker"><button class="model-button" id="chooseModel" type="button">Choisir un modèle</button><span class="model-name" id="modelName">Aucun modèle sélectionné</span><input id="modelFile" type="file" accept=".gguf,.litertlm" hidden></div>
+<div class="model-picker"><span class="model-button">Moteur IA</span><span class="model-name" id="modelName">Vérification du modèle…</span></div>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
 <div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
 <div class="robot-wrap" aria-label="Robot animateur">
@@ -100,19 +100,18 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
  const ENGINE="http://127.0.0.1:8787";
  const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
  const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
- const chooseModel=document.getElementById("chooseModel"),modelFile=document.getElementById("modelFile"),modelName=document.getElementById("modelName");
- chooseModel.addEventListener("click",()=>modelFile.click());
- modelFile.addEventListener("change",()=>{const file=modelFile.files&&modelFile.files[0];if(file)modelName.textContent=file.name;});
+ const modelName=document.getElementById("modelName");
  let voiceUnlocked=false;
  function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
  function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
  function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
  async function post(path,data={}){const r=await fetch(ENGINE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||"Moteur local indisponible");return d;}
- async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error();const status=await r.json();robotState("thinking");await post("/word");}catch(e){sayToast("En attente du moteur Gemma local");}}
+ async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error("Moteur local indisponible");const status=await r.json();modelName.textContent=(status.provider||"IA")+" · "+(status.model||"modèle");if(status.gameReady&&status.wordLength){blanks.textContent=Array.from({length:status.wordLength},()=>"＿").join(" ");robotState("idle");return;}robotState("thinking");await post("/word");}catch(e){modelName.textContent="En attente du moteur sur le PC";sayToast("En attente du moteur IA");setTimeout(start,5000);}}
  try{
   const events=new EventSource(ENGINE+"/events");
   events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
    if(msg.type==="word"){blanks.textContent=Array.from({length:d.length||6},()=>"＿").join(" ");blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
+   if(msg.type==="model"&&d.state==="ready")modelName.textContent=(d.provider||"IA")+" · "+(d.model||d.name||"prêt");
    if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
    if(msg.type==="gift")line("🎁 "+(d.user||"Spectateur"),"a envoyé "+(d.count>1?d.count+" × ":"")+ (d.gift||"un cadeau"));
    if(msg.type==="follow")line("💙 "+(d.user||"Spectateur"),"s'est abonné au compte !");
