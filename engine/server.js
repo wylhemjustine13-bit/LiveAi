@@ -80,7 +80,7 @@ const server=http.createServer(async(req,res)=>{
     res.write("event: ready\ndata: {}\n\n");clients.add(res);req.on("close",()=>clients.delete(res));return;
   }
   if(req.method==="GET"&&url.pathname==="/admin/status"){return json(res,200,{ok:true,word,gameReady:Boolean(word),wordLength:word.length,firstLetter:word?word[0]:""});}
-  if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,selectedFile:selectedGGUF?selectedGGUF.split(/[\\\\/]/).pop():"",gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
+  if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,selectedFile:selectedGGUF?selectedGGUF.slice(Math.max(selectedGGUF.lastIndexOf("\\"),selectedGGUF.lastIndexOf("/"))+1):"",gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
   if(req.method==="POST"&&url.pathname==="/model/pick-gguf"){
     if(process.platform!=="win32")return json(res,501,{ok:false,error:"Le sélecteur automatique de fichiers est disponible sur Windows uniquement."});
     if(modelLoading)return json(res,409,{ok:false,error:"Un chargement de modèle est déjà en cours."});
@@ -108,7 +108,7 @@ const server=http.createServer(async(req,res)=>{
       if(!ready)throw new Error("Le modèle ne démarre pas dans le délai prévu. "+lastError);
       activeAIUrl=endpoint;activeAIModel="liveai-gguf";activeProvider="GGUF";selectedGGUF=modelPath;
       word="";await nextWord();
-      publish("model",{state:"ready",provider:activeProvider,model:activeAIModel,file:modelPath.split(/[\\\\/]/).pop()});
+      publish("model",{state:"ready",provider:activeProvider,model:activeAIModel,file:modelPath.slice(Math.max(modelPath.lastIndexOf("\\"),modelPath.lastIndexOf("/"))+1)});
       return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,file:modelPath.split(/[\\\\/]/).pop(),gameReady:Boolean(word)});
     }catch(e){return json(res,503,{ok:false,error:e.message||"Impossible de charger le modèle GGUF."});}
     finally{modelLoading=false;}
