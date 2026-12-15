@@ -45,7 +45,7 @@ async function nextWord(){
   const raw=await gemma("Donne un mot secret français concret, courant, non ambigu, entre 4 et 10 lettres. Un seul mot, rien d'autre.","Tu es le générateur du jeu Trouve le mot. Réponds uniquement par un mot français adapté à tout public.",24);
   const candidate=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,12);
   if(candidate.length<4) throw new Error("Mot généré invalide");
-  word=candidate; publish("word",{length:word.length,masked:"_ ".repeat(word.length).trim()}); robotState="thinking"; publish("robot",{state:robotState});
+  word=candidate; publish("word",{length:word.length,firstLetter:word[0],masked:word[0]+" "+"_ ".repeat(word.length-1).trim()}); robotState="thinking"; publish("robot",{state:robotState});
   return {length:word.length};
 }
 async function handleComment(user, comment){
@@ -79,7 +79,7 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{"Content-Type":"text/event-stream","Cache-Control":"no-cache","Connection":"keep-alive"});
     res.write("event: ready\ndata: {}\n\n");clients.add(res);req.on("close",()=>clients.delete(res));return;
   }
-  if(req.method==="GET"&&url.pathname==="/status") return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,gameReady:Boolean(word),tiktok:tiktokStatus,wordLength:word.length,robotState});
+  if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
   if(req.method==="POST"&&url.pathname==="/model/select"){
     let body="";for await(const chunk of req)body+=chunk;
     try{
