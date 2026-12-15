@@ -124,8 +124,9 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
   window.liveAIUploadedModel={pathname:blob.pathname,name:file.name,size:file.size};
   try{localStorage.setItem("liveai.gguf.selection",JSON.stringify({pathname:blob.pathname,name:file.name,size:file.size,uploadedAt:new Date().toISOString()}));}catch(storageError){console.warn("Impossible de mémoriser le modèle dans ce navigateur",storageError);}
   progressBar.style.width="100%";
-  msg.textContent="Envoi terminé : le fichier est bien stocké dans Vercel Blob privé.";
-  result.textContent=file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Stockage privé. Le modèle n’est pas encore exécuté par un moteur IA.";
+  msg.textContent="Fichier importé et stocké. Le moteur IA n’est pas encore connecté.";
+  result.textContent="Fichier importé : "+file.name+" · "+(file.size/1024/1024/1024).toFixed(2)+" Go · Stockage privé. En attente d’un moteur IA distant.";
+  setTimeout(()=>{progressWrap.style.display="none";progressBar.style.width="0%";},900);
  }catch(e){msg.textContent="Échec de l’envoi : "+(e.message||"Erreur inconnue");result.textContent="Le fichier n’a pas été envoyé. Vérifie ta connexion puis réessaie.";}
 });
 $("autoSwitch").addEventListener("click",()=>{$("autoSwitch").classList.toggle("on");$("autoSwitch").classList.toggle("off");checkEngine();});
