@@ -3,7 +3,7 @@ import { URL } from "node:url";
 import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { createWriteStream } from "node:fs";
+import { createWriteStream, existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +16,7 @@ const GEMMA = process.env.GEMMA_URL || "http://127.0.0.1:8080";
 const ALLOWED_ORIGIN = process.env.LIVEAI_ORIGIN || "https://liveai-wylhemjustine13-bit.vercel.app";
 let word = "", connection = null, tiktokStatus = "Déconnecté";
 let activeAIUrl = GEMMA, activeAIModel = "gemma", activeProvider = "GGUF";
-let modelLoading = false, gameStarting = false;
+let modelLoading = false, gameStarting = false, llamaProcess = null, selectedGGUF = "";
 const clients = new Set(), comments = [], scores = new Map(), conversation = [];
 let robotState = "idle", lastReplyAt = 0;
 
@@ -80,7 +80,39 @@ const server=http.createServer(async(req,res)=>{
     res.write("event: ready\ndata: {}\n\n");clients.add(res);req.on("close",()=>clients.delete(res));return;
   }
   if(req.method==="GET"&&url.pathname==="/admin/status"){return json(res,200,{ok:true,word,gameReady:Boolean(word),wordLength:word.length,firstLetter:word?word[0]:""});}
-  if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
+  if(req.method==="GET"&&url.pathname==="/status"){let modelConnected=false,modelError="";try{const check=await fetch(activeAIUrl+"/v1/models",{signal:AbortSignal.timeout(2500)});modelConnected=check.ok;if(!check.ok)modelError="Le serveur du modèle répond avec HTTP "+check.status;}catch(e){modelError="Serveur du modèle non détecté sur le PC.";}return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,modelLoading,modelConnected,modelError,selectedFile:selectedGGUF?selectedGGUF.split(/[\\\\/]/).pop():"",gameReady:Boolean(word),firstLetter:word?word[0]:"",tiktok:tiktokStatus,wordLength:word.length,robotState});}
+  if(req.method==="POST"&&url.pathname==="/model/pick-gguf"){
+    if(process.platform!=="win32")return json(res,501,{ok:false,error:"Le sélecteur automatique de fichiers est disponible sur Windows uniquement."});
+    if(modelLoading)return json(res,409,{ok:false,error:"Un chargement de modèle est déjà en cours."});
+    modelLoading=true;publish("model",{state:"loading",provider:"GGUF"});
+    try{
+      const dialogScript="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::EnableVisualStyles(); $d=New-Object System.Windows.Forms.OpenFileDialog; $d.Title='Choisir un modèle GGUF pour LiveAI'; $d.Filter='Modèle GGUF (*.gguf)|*.gguf|Tous les fichiers (*.*)|*.*'; $d.CheckFileExists=$true; if($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){[Console]::WriteLine($d.FileName)}";
+      const picked=await execFileAsync("powershell.exe",["-NoProfile","-STA","-Command",dialogScript],{windowsHide:false,timeout:0,maxBuffer:1024*1024});
+      const modelPath=String(picked.stdout||"").trim().split(/\r?\n/).filter(Boolean).pop()||"";
+      if(!modelPath)return json(res,200,{ok:false,cancelled:true,message:"Sélection annulée."});
+      if(!existsSync(modelPath))throw new Error("Le fichier sélectionné est introuvable.");
+      const executable=process.env.LLAMA_SERVER_EXE||"C:\\Users\\azerty\\Downloads\\llama-b13269-bin-win-cpu-x64\\llama-server.exe";
+      if(!existsSync(executable))throw new Error("llama-server.exe introuvable. Configure son emplacement dans LLAMA_SERVER_EXE.");
+      if(llamaProcess){llamaProcess.kill();llamaProcess=null;}
+      const port=Number(process.env.LIVEAI_GGUF_PORT||8081);
+      const child=spawn(executable,["-m",modelPath,"--alias","liveai-gguf","--host","127.0.0.1","--port",String(port),"-c","2048","-t","4","-ngl","0","--reasoning","off"],{windowsHide:true,stdio:"ignore"});
+      llamaProcess=child;
+      child.once("error",err=>{publish("error",{message:"Impossible de lancer llama-server : "+err.message});});
+      const endpoint="http://127.0.0.1:"+port;
+      let ready=false,lastError="";
+      for(let attempt=0;attempt<90;attempt++){
+        if(child.exitCode!==null)throw new Error("llama-server s'est arrêté pendant le démarrage.");
+        try{const check=await fetch(endpoint+"/v1/models",{signal:AbortSignal.timeout(1500)});if(check.ok){ready=true;break;}lastError="HTTP "+check.status;}catch(e){lastError=e.message;}
+        await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+      if(!ready)throw new Error("Le modèle ne démarre pas dans le délai prévu. "+lastError);
+      activeAIUrl=endpoint;activeAIModel="liveai-gguf";activeProvider="GGUF";selectedGGUF=modelPath;
+      word="";await nextWord();
+      publish("model",{state:"ready",provider:activeProvider,model:activeAIModel,file:modelPath.split(/[\\\\/]/).pop()});
+      return json(res,200,{ok:true,provider:activeProvider,model:activeAIModel,file:modelPath.split(/[\\\\/]/).pop(),gameReady:Boolean(word)});
+    }catch(e){return json(res,503,{ok:false,error:e.message||"Impossible de charger le modèle GGUF."});}
+    finally{modelLoading=false;}
+  }
   if(req.method==="POST"&&url.pathname==="/model/select"){
     let body="";for await(const chunk of req)body+=chunk;
     try{
