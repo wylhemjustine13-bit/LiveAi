@@ -20,7 +20,23 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 .game h1{font-size:clamp(20px,5.5vw,26px);line-height:1.1;margin:0;font-weight:800}
 .blanks{font-size:clamp(21px,5vw,29px);font-weight:800;letter-spacing:.18em;margin-top:22px;white-space:nowrap;max-width:100%;overflow:hidden}
 .robot-wrap{position:absolute;z-index:1;left:50%;bottom:2.2%;transform:translateX(-50%);width:min(78vw,360px);height:55%;display:flex;align-items:flex-end;justify-content:center}
-.robot{height:100%;width:100%;max-width:360px;filter:drop-shadow(0 13px 15px rgba(0,0,0,.32))}
+.robot{height:100%;width:100%;max-width:360px;filter:drop-shadow(0 13px 15px rgba(0,0,0,.32));transform-origin:50% 85%;animation:robotIdle 3.2s ease-in-out infinite}
+@keyframes robotIdle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(1deg)}}
+.robot-wrap.talking .robot{animation:robotTalk .35s ease-in-out infinite alternate}
+.robot-wrap.thinking .robot{animation:robotThink 1.1s ease-in-out infinite}
+.robot-wrap.celebrate .robot{animation:robotWin .65s ease-in-out 3}
+@keyframes robotTalk{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.025)}}
+@keyframes robotThink{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-5px)}}
+@keyframes robotWin{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-24px) rotate(7deg)}}
+.blanks.reveal{animation:lettersIn .5s ease both}
+@keyframes lettersIn{from{opacity:0;transform:translateY(12px);letter-spacing:.5em}to{opacity:1;transform:translateY(0)}}
+.chat-feed{position:absolute;z-index:3;left:14px;bottom:15px;width:min(62%,300px);display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.chat-line{font-size:12px;line-height:1.25;background:rgba(2,8,45,.62);border-left:3px solid #45d9f2;border-radius:5px;padding:5px 8px;max-width:100%;overflow-wrap:anywhere;animation:chatIn .25s ease both;text-shadow:0 1px 2px #000}
+.chat-line b{color:#69e9ff}
+@keyframes chatIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+.toast{position:absolute;z-index:4;left:50%;top:37%;transform:translate(-50%,-50%);background:rgba(4,16,75,.9);border:1px solid #4ce4f6;border-radius:14px;padding:10px 18px;font-weight:800;opacity:0;pointer-events:none}
+.toast.show{animation:toastPop 2.2s ease both}
+@keyframes toastPop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-10px) scale(.96)}}
 .dots{position:absolute;z-index:0;right:-5%;bottom:-1%;width:58%;height:31%;opacity:.9;background-image:radial-gradient(#02052c 2.5px,transparent 3px);background-size:15px 15px;mask-image:radial-gradient(ellipse at 70% 65%,#000 0 45%,transparent 73%);transform:rotate(12deg)}
 @media(max-height:650px){.game{top:13%;height:18%;min-height:108px}.robot-wrap{height:55%;bottom:0}.blanks{margin-top:12px}}
 @media(min-width:700px){.robot-wrap{width:min(40vw,390px)}.game{max-width:560px;left:50%;transform:translateX(-50%)}}
@@ -29,7 +45,7 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 <body>
 <header class="top"><div class="brand">LiveAI</div><div class="podium" aria-label="Podium des meilleurs participants"><span class="second">2</span><span class="first">1</span><span class="third">3</span></div></header>
 <section class="game" aria-label="Jeu trouve le mot"><h1>Trouve le mot</h1><div class="blanks" id="blanks">_ _ _ _ _ _</div></section>
-<div class="dots"></div>
+<div class="dots"></div><div class="chat-feed" id="chatFeed"></div><div class="toast" id="toast"></div>
 <div class="robot-wrap" aria-label="Robot animateur">
 <svg class="robot" viewBox="0 0 360 470" role="img" aria-label="Robot blanc et turquoise">
 <defs>
@@ -75,7 +91,31 @@ body:before{content:"";position:absolute;inset:0;background:linear-gradient(115d
 <ellipse cx="126" cy="161" rx="9" ry="19" fill="#6df4fa" opacity=".45"/><ellipse cx="234" cy="161" rx="9" ry="19" fill="#6df4fa" opacity=".45"/>
 </svg></div>
 <script>
-(async()=>{const blanks=document.getElementById("blanks");try{const r=await fetch("http://127.0.0.1:8080/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"gemma",temperature:.8,max_tokens:32,stream:false,messages:[{role:"system",content:"Choisis un mot français concret, courant et adapté à tout public. Réponds avec un seul mot, sans phrase ni ponctuation."},{role:"user",content:"Donne le mot secret du jeu."}]})});if(!r.ok)throw Error();const d=await r.json();const w=(d.choices?.[0]?.message?.content||"").trim().split(/\s+/)[0].replace(/[^A-Za-zÀ-ÿ-]/g,"");if(w.length<3||w.length>14)throw Error();blanks.textContent=Array.from(w).map(()=>"＿").join(" ");}catch(e){blanks.textContent="＿ ＿ ＿ ＿ ＿ ＿";}})();
+(()=> {
+ const ENGINE="http://127.0.0.1:8787";
+ const blanks=document.getElementById("blanks"), robot=document.querySelector(".robot-wrap");
+ const feed=document.getElementById("chatFeed"),toast=document.getElementById("toast");
+ function sayToast(t){toast.textContent=t;toast.classList.remove("show");void toast.offsetWidth;toast.classList.add("show")}
+ function robotState(s){robot.classList.remove("idle","thinking","talking","celebrate");robot.classList.add(s||"idle");}
+ function line(user,text){const el=document.createElement("div");el.className="chat-line";const b=document.createElement("b");b.textContent=user+": ";el.append(b,document.createTextNode(text));feed.append(el);while(feed.children.length>4)feed.firstChild.remove();}
+ async function post(path,data={}){const r=await fetch(ENGINE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||"Moteur local indisponible");return d;}
+ async function start(){try{const r=await fetch(ENGINE+"/status");if(!r.ok)throw Error();const status=await r.json();robotState("thinking");await post("/word");}catch(e){sayToast("En attente du moteur Gemma local");}}
+ try{
+  const events=new EventSource(ENGINE+"/events");
+  events.addEventListener("update",ev=>{const msg=JSON.parse(ev.data),d=msg.data||{};
+   if(msg.type==="word"){blanks.textContent=Array.from({length:d.length||6},()=>"＿").join(" ");blanks.classList.remove("reveal");void blanks.offsetWidth;blanks.classList.add("reveal");robotState("idle");}
+   if(msg.type==="comment")line(d.user||"Spectateur",d.comment||"");
+   if(msg.type==="assistantReply"){line("🤖 LiveAI",d.text||"");robotState("talking");setTimeout(()=>robotState("idle"),3500);}
+   if(msg.type==="robot")robotState(d.state);
+   if(msg.type==="winner"){sayToast("🏆 "+d.user+" a trouvé le mot !");robotState("celebrate");}
+   if(msg.type==="error")sayToast(d.message||"Erreur du moteur");
+  });
+  events.onerror=()=>{};
+ }catch{}
+ const params=new URLSearchParams(location.search),handle=params.get("tiktok");
+ if(handle){post("/tiktok/connect",{username:handle}).catch(()=>sayToast("Connexion TikTok indisponible"));}
+ start();
+})();
 </script>
 </body>
 </html>
