@@ -11,9 +11,14 @@ const MAX_SIZE = 4 * 1024 * 1024 * 1024;
 const PREFIX = "liveai/";
 
 function client() {
-  const { B2_ENDPOINT, B2_REGION, B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME } = process.env;
+  const clean = (value) => typeof value === "string" ? value.trim() : "";
+  const B2_ENDPOINT = clean(process.env.B2_ENDPOINT);
+  const B2_REGION = clean(process.env.B2_REGION);
+  const B2_KEY_ID = clean(process.env.B2_KEY_ID);
+  const B2_APPLICATION_KEY = clean(process.env.B2_APPLICATION_KEY);
+  const B2_BUCKET_NAME = clean(process.env.B2_BUCKET_NAME);
   if (!B2_ENDPOINT || !B2_REGION || !B2_KEY_ID || !B2_APPLICATION_KEY || !B2_BUCKET_NAME) {
-    throw new Error("Configuration Backblaze incomplète. Vérifie les variables B2_* dans Vercel.");
+    throw new Error("Configuration Backblaze incomplète : une ou plusieurs variables B2_* sont absentes ou vides dans Vercel.");
   }
   return { s3: new S3Client({ region: B2_REGION, endpoint: B2_ENDPOINT, forcePathStyle: true, credentials: { accessKeyId: B2_KEY_ID, secretAccessKey: B2_APPLICATION_KEY } }), bucket: B2_BUCKET_NAME };
 }
