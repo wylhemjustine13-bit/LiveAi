@@ -128,9 +128,28 @@ const server=http.createServer(async(req,res)=>{
       const {username}=JSON.parse(body||"{}");const id=String(username||"").replace(/^@/,"").trim();
       if(!/^[A-Za-z0-9._]{2,24}$/.test(id))return json(res,400,{error:"Nom TikTok invalide"});
       if(connection) await connection.disconnect().catch(()=>{});
-      connection=new TikTokLiveConnection(id);
-      connection.on(WebcastEvent.CHAT,d=>handleComment(d.user?.uniqueId||"Spectateur",String(d.comment||"")));
+      connection=new TikTokLiveConnection(id,{enableExtendedGiftInfo:true});
+      const who=d=>d?.user?.nickname||d?.user?.displayId||d?.user?.uniqueId||d?.nickname||d?.uniqueId||"Spectateur";
+      connection.on(WebcastEvent.CHAT,d=>handleComment(who(d),String(d.comment??d.content??"")));
+      connection.on("gift",d=>{
+        // Les cadeaux en série sont comptabilisés une seule fois à la fin.
+        if(Number(d.giftType)===1 && d.repeatEnd===false)return;
+        publish("gift",{user:who(d),gift:d.giftName||d.extendedGiftInfo?.name||("Cadeau "+(d.giftId??"")),count:Number(d.repeatCount)||1});
+      });
+      connection.on("like",d=>publish("like",{user:who(d),count:Number(d.likeCount)||1,total:Number(d.totalLikeCount)||0}));
+      connection.on("member",d=>publish("member",{user:who(d),viewers:Number(d.memberCount)||undefined}));
+      connection.on("follow",d=>publish("follow",{user:who(d)}));
+      connection.on("subscribe",d=>publish("subscribe",{user:who(d)}));
+      connection.on("share",d=>publish("share",{user:who(d)}));
+      connection.on("social",d=>{
+        const action=String(d.action??"").toLowerCase();
+        if(action.includes("follow")||action==="1")publish("follow",{user:who(d)});
+        else if(action.includes("share")||action==="2")publish("share",{user:who(d)});
+        else publish("social",{user:who(d),action:d.action??"interaction"});
+      });
+      connection.on("roomUser",d=>publish("audience",{viewers:Number(d.viewerCount)||0}));
       connection.on("disconnected",()=>{tiktokStatus="Déconnecté";publish("status",{tiktok:tiktokStatus});});
+      connection.on("error",e=>{publish("error",{message:"TikTok : "+(e?.message||"erreur de connexion")});});
       await connection.connect();tiktokStatus="Connecté";publish("status",{tiktok:tiktokStatus});return json(res,200,{ok:true,status:tiktokStatus});
     }catch(e){tiktokStatus="Erreur de connexion";publish("status",{tiktok:tiktokStatus});return json(res,502,{ok:false,error:e.message});}
   }
