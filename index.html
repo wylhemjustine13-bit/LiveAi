@@ -1,147 +1,76 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090812">
-  <title>Live AI</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; }
-    body {
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at 18% 82%, rgba(76, 35, 155, .34), transparent 46%),
-        radial-gradient(ellipse at 82% 18%, rgba(25, 70, 145, .28), transparent 43%),
-        linear-gradient(135deg, #080810 0%, #100b20 48%, #07101d 100%);
-      color: #f5f2ff;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    main {
-      width: 100vw; height: 100vh; min-height: 100dvh;
-      position: relative; isolation: isolate; display: grid; place-items: center;
-    }
-    main::before {
-      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22;
-      background: linear-gradient(115deg, transparent 20%, rgba(157, 118, 255, .08) 50%, transparent 78%);
-    }
-    h1 {
-      position: absolute; top: 30px; right: 42px; margin: 0;
-      font-size: clamp(18px, 2vw, 25px); line-height: 1; font-weight: 650;
-      letter-spacing: .035em; color: #f5f1ff; text-shadow: 0 0 24px rgba(151, 111, 255, .28);
-    }
-    .word-game {
-      width: min(270px, calc(100vw - 40px)); min-height: 250px; padding: 24px 20px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-      border: 1px solid rgba(185, 157, 255, .32); border-radius: 22px;
-      background: linear-gradient(145deg, rgba(47, 31, 78, .58), rgba(11, 19, 39, .62));
-      box-shadow: 0 18px 60px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .07);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); text-align: center;
-    }
-    .game-title { color: #f5f1ff; font-size: 19px; font-weight: 600; }
-    .word-result { min-height: 22px; color: #d9caff; font-size: 15px; font-weight: 600; }
-    .game-note { color: rgba(226, 218, 247, .55); font-size: 10px; line-height: 1.4; }
-    .model-picker {
-      position: absolute; left: 18px; bottom: 16px; display: flex; align-items: center; gap: 9px; z-index: 2;
-    }
-    .model-button {
-      border: 1px solid rgba(194, 174, 255, .2); border-radius: 9px; padding: 7px 10px;
-      background: rgba(15, 13, 29, .48); color: rgba(242, 237, 255, .78);
-      font: 500 11px/1.2 inherit; letter-spacing: .02em; cursor: pointer; opacity: .78;
-    }
-    .model-button:hover, .model-button:focus-visible { opacity: 1; border-color: rgba(194, 174, 255, .55); outline: none; }
-    .model-status { max-width: min(360px, calc(100vw - 160px)); color: rgba(226, 218, 247, .76); font-size: 11px; line-height: 1.4; }
-    .model-status:empty { display: none; }
-    .spinner {
-      width: 11px; height: 11px; border: 1.5px solid rgba(207, 190, 255, .25);
-      border-top-color: #c4a8ff; border-radius: 50%; animation: spin .7s linear infinite; display: none; flex: 0 0 auto;
-    }
-    .model-picker.is-loading .spinner { display: block; }
-    .word-game.is-thinking .word-result::before {
-      content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px;
-      border: 1.5px solid rgba(207, 190, 255, .25); border-top-color: #c4a8ff;
-      border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -1px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (max-width: 600px) {
-      h1 { top: 24px; right: 22px; }
-      .word-game { width: min(240px, calc(100vw - 40px)); }
-      .model-picker { left: 12px; bottom: 12px; }
-    }
-  </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090812">
+<title>Live AI Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090910;--panel:#11111d;--panel2:#171629;--line:rgba(190,170,255,.13);--muted:#9290a8;--text:#f4f1ff;--violet:#a78bfa;--blue:#6aa9ff;--green:#72d6ae;--red:#ff8c9a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,system-ui,sans-serif}body{min-height:100vh;background:radial-gradient(ellipse at 75% 0%,rgba(53,54,132,.18),transparent 40%),radial-gradient(ellipse at 5% 90%,rgba(91,43,145,.14),transparent 38%),#090910}
+button{font:inherit;color:inherit;cursor:pointer}.app{min-height:100vh;display:grid;grid-template-columns:238px minmax(0,1fr)}aside{border-right:1px solid var(--line);background:rgba(10,10,18,.82);padding:25px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}.brand{display:flex;align-items:center;gap:11px;padding:0 10px 30px}.brand-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#8b5cf6,#315caa);display:grid;place-items:center;font-weight:800;box-shadow:0 7px 25px #7350c344}.brand-name{font-weight:750;letter-spacing:.02em}.brand-sub{font-size:10px;color:var(--muted);margin-top:2px}.nav-label{font-size:10px;letter-spacing:.16em;color:#68667d;padding:12px 11px 9px;text-transform:uppercase}.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:transparent;text-align:left;padding:11px 12px;border-radius:11px;color:#aaa7bd;font-size:13px;display:flex;align-items:center;gap:12px}.nav button .ico{width:18px;text-align:center;color:#8f88ae}.nav button.active{background:linear-gradient(100deg,rgba(139,92,246,.2),rgba(67,94,160,.12));border-color:rgba(167,139,250,.18);color:#fff}.nav button:hover{background:#ffffff0a;color:#fff}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:17px 9px 0}.engine-mini{display:flex;align-items:center;gap:9px;font-size:11px;color:#b9b5ca}.dot{width:8px;height:8px;border-radius:50%;background:#666;box-shadow:0 0 12px currentColor}.dot.online{background:var(--green);color:var(--green)}.dot.offline{background:var(--red);color:var(--red)}main{min-width:0;padding:30px clamp(18px,4vw,54px) 50px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px}.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#9b8bc7;margin-bottom:8px}.topbar h1{font-size:clamp(23px,3vw,31px);margin:0;font-weight:680;letter-spacing:-.04em}.top-right{display:flex;align-items:center;gap:10px}.status-pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#ffffff06;padding:9px 12px;border-radius:30px;font-size:11px;color:#c5c0d5}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#24213a;border:1px solid var(--line);font-size:12px}.page{display:none;animation:fade .18s ease}.page.active{display:block}@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}.welcome{padding:27px 29px;border:1px solid rgba(167,139,250,.2);border-radius:19px;background:linear-gradient(115deg,rgba(75,48,125,.36),rgba(25,39,72,.25)),#11111c;position:relative;overflow:hidden}.welcome:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-65px;top:-145px;background:#8061e633;filter:blur(20px)}.welcome h2{font-size:23px;margin:0 0 8px;letter-spacing:-.03em}.welcome p{color:#aaa6bd;font-size:13px;margin:0;max-width:560px;line-height:1.6}.welcome-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.primary,.secondary{border-radius:10px;padding:10px 15px;font-size:12px;font-weight:650;border:1px solid var(--line)}.primary{background:linear-gradient(110deg,#7954d8,#426eb9);border-color:transparent}.secondary{background:#ffffff08;color:#d4cfe4}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:17px}.card{background:linear-gradient(145deg,#141421,#101019);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:17px}.card-label{font-size:11px;color:#a6a1b8}.card-icon{width:31px;height:31px;border-radius:9px;background:#9c7af31b;display:grid;place-items:center;color:#c2aaff}.metric{font-size:23px;font-weight:700;letter-spacing:-.04em}.sub{font-size:11px;color:var(--muted);margin-top:5px}.section-title{font-size:17px;margin:29px 0 13px}.split{display:grid;grid-template-columns:1.2fr .8fr;gap:15px}.panel-title{font-size:13px;font-weight:650;margin-bottom:14px}.empty{border:1px dashed rgba(190,170,255,.18);border-radius:12px;padding:25px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}.word-display{min-height:230px;display:grid;place-items:center;text-align:center;border-radius:17px;border:1px solid rgba(167,139,250,.22);background:radial-gradient(ellipse at 50% 20%,#7451b733,transparent 55%),linear-gradient(145deg,#17142a,#101a2b)}.word-display .word{font-size:clamp(27px,5vw,46px);font-weight:750;letter-spacing:-.04em}.word-caption{font-size:11px;color:#aaa5bd;margin-top:10px}.tag{display:inline-flex;align-items:center;gap:7px;border-radius:30px;background:#ffffff08;border:1px solid var(--line);padding:7px 10px;font-size:10px;color:#c6c0d6}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row strong{display:block;font-size:12px;font-weight:600}.row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.switch{width:38px;height:21px;border-radius:30px;background:#393747;border:0;padding:3px;flex:none}.switch:after{content:"";display:block;width:15px;height:15px;background:#aaa6bb;border-radius:50%;transition:.15s}.switch.on{background:#7555c6}.switch.on:after{transform:translateX(17px);background:white}.preview{aspect-ratio:16/9;border-radius:15px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 40%,#50358b55,transparent 65%),#080811;display:grid;place-items:center;overflow:hidden;position:relative}.preview-inner{text-align:center}.preview-logo{width:42px;height:42px;border-radius:14px;margin:0 auto 12px;background:linear-gradient(145deg,#8b5cf6,#315caa);display:grid;place-items:center;font-weight:800}.preview strong{font-size:14px}.preview p{font-size:10px;color:var(--muted)}.preview-badge{position:absolute;top:12px;left:12px;background:#171522;border:1px solid var(--line);padding:6px 9px;border-radius:20px;font-size:9px}.activity-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px}.activity-item:last-child{border:0}.activity-time{color:var(--muted);font-size:10px}.notice{font-size:11px;color:#aaa6bd;line-height:1.6;padding:12px 14px;border-radius:11px;background:#ffffff06;border:1px solid var(--line);margin-top:13px}.field{width:100%;border:1px solid var(--line);background:#0d0d17;color:var(--text);border-radius:9px;padding:11px;font:inherit;font-size:12px}.field-label{font-size:11px;color:#aaa6bd;display:block;margin:15px 0 7px}.model-line{display:flex;align-items:center;gap:12px}.model-symbol{width:42px;height:42px;border-radius:12px;background:#8b5cf61a;display:grid;place-items:center;font-size:19px}.muted{color:var(--muted)}.hidden-file{display:none}
+@media(max-width:850px){.app{grid-template-columns:74px minmax(0,1fr)}aside{padding:20px 9px}.brand{padding:0 9px 27px}.brand-name,.brand-sub,.nav-label,.nav button .nav-text,.engine-mini span:last-child{display:none}.nav button{justify-content:center;padding:12px 5px}.side-bottom{padding:15px 9px}.engine-mini{justify-content:center}.grid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+@media(max-width:560px){main{padding:22px 14px 35px}.grid{grid-template-columns:1fr}.topbar{margin-bottom:22px}.top-right .status-pill{display:none}.welcome{padding:22px}.app{grid-template-columns:58px minmax(0,1fr)}aside{padding:17px 6px}.nav button{font-size:16px}}
+</style>
 </head>
 <body>
-  <main aria-label="Live AI">
-    <h1>Live AI</h1>
-    <section class="word-game is-thinking" id="wordGame" aria-label="Jeu de recherche de mots">
-      <div class="game-title">Cherche le mot</div>
-      <div class="word-result" id="wordResult" role="status" aria-live="polite">Gemma cherche un mot…</div>
-      <div class="game-note">Choix automatique au démarrage</div>
-    </section>
-    <div class="model-picker" id="modelPicker">
-      <button class="model-button" id="chooseModel" type="button">＋ Modèle</button>
-      <input id="modelFile" type="file" accept=".gguf,application/octet-stream" hidden>
-      <span class="spinner" aria-hidden="true"></span>
-      <span class="model-status" id="modelStatus" role="status" aria-live="polite"></span>
-    </div>
-  </main>
-  <script>
-    const modelButton = document.getElementById('chooseModel');
-    const modelInput = document.getElementById('modelFile');
-    const modelPicker = document.getElementById('modelPicker');
-    const modelStatus = document.getElementById('modelStatus');
-    const wordGame = document.getElementById('wordGame');
-    const wordResult = document.getElementById('wordResult');
-
-    modelButton.addEventListener('click', () => modelInput.click());
-    modelInput.addEventListener('change', () => {
-      const file = modelInput.files && modelInput.files[0];
-      if (!file) return;
-      if (!file.name.toLowerCase().endsWith('.gguf')) {
-        modelStatus.textContent = 'Choisis un fichier .gguf.';
-        return;
-      }
-      modelPicker.classList.add('is-loading');
-      modelButton.disabled = true;
-      modelStatus.textContent = 'Vérification du fichier…';
-      window.setTimeout(() => {
-        const size = (file.size / (1024 * 1024 * 1024)).toFixed(2);
-        modelPicker.classList.remove('is-loading');
-        modelButton.disabled = false;
-        modelStatus.textContent = file.name + ' · ' + size + ' Go · fichier sélectionné. Le moteur local doit être lancé pour utiliser Gemma.';
-      }, 700);
-    });
-
-    async function chooseWordAtStartup() {
-      wordGame.classList.add('is-thinking');
-      wordResult.textContent = 'Gemma cherche un mot…';
-      try {
-        const response = await fetch('http://127.0.0.1:8080/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: 'gemma',
-            temperature: 0.9,
-            max_tokens: 80,
-            messages: [
-              { role: 'system', content: 'Tu animes le jeu Cherche le mot. Imagine cinq mots français variés et adaptés à tout public, puis choisis-en un seul. Réponds uniquement par ce mot, sans phrase ni explication.' },
-              { role: 'user', content: 'Choisis le mot de ce tour.' }
-            ]
-          })
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
-        const word = data.choices?.[0]?.message?.content?.trim();
-        if (!word) throw new Error('Réponse vide');
-        wordResult.textContent = word.replace(/^["'“”]+|["'“”]+$/g, '').split(/[\r\n]/)[0];
-      } catch {
-        wordResult.textContent = 'En attente du moteur Gemma local…';
-      } finally {
-        wordGame.classList.remove('is-thinking');
-      }
-    }
-
-    window.addEventListener('DOMContentLoaded', chooseWordAtStartup, { once: true });
-  </script>
-</body>
-</html>
+<div class="app">
+<aside>
+ <div class="brand"><div class="brand-mark">L</div><div><div class="brand-name">LIVE AI</div><div class="brand-sub">STUDIO · LOCAL</div></div></div>
+ <div class="nav-label">Espace studio</div>
+ <nav class="nav" aria-label="Navigation principale">
+  <button class="active" data-page="home"><span class="ico">⌂</span><span class="nav-text">Accueil</span></button>
+  <button data-page="game"><span class="ico">✦</span><span class="nav-text">Jeu Cherche le mot</span></button>
+  <button data-page="ai"><span class="ico">◈</span><span class="nav-text">Intelligence artificielle</span></button>
+  <button data-page="activity"><span class="ico">◷</span><span class="nav-text">Activité</span></button>
+  <button data-page="preview"><span class="ico">▣</span><span class="nav-text">Aperçu du live</span></button>
+ </nav>
+ <div class="nav-label" style="margin-top:18px">Configuration</div>
+ <nav class="nav"><button data-page="settings"><span class="ico">⚙</span><span class="nav-text">Paramètres</span></button></nav>
+ <div class="side-bottom"><div class="engine-mini"><i class="dot offline" id="sideDot"></i><span id="sideEngine">Gemma : vérification…</span></div></div>
+</aside>
+<main>
+ <header class="topbar"><div><div class="eyebrow">TON ESPACE DE CRÉATION</div><h1 id="pageTitle">Tableau de bord</h1></div><div class="top-right"><div class="status-pill"><i class="dot offline" id="topDot"></i><span id="topStatus">Connexion à Gemma…</span></div><div class="avatar">LA</div></div></header>
+ <section class="page active" id="page-home">
+  <div class="welcome"><div class="eyebrow">LIVE AI STUDIO</div><h2>Prépare ton prochain live.</h2><p>Un espace pour piloter ton jeu, suivre ton intelligence artificielle locale et préparer ce que ton audience verra à l'écran.</p><div class="welcome-actions"><button class="primary" data-go="game">Ouvrir le jeu <span aria-hidden="true">→</span></button><button class="secondary" data-go="preview">Voir l'aperçu</button></div></div>
+  <div class="grid">
+   <div class="card"><div class="card-head"><span class="card-label">Moteur IA</span><span class="card-icon">◈</span></div><div class="metric" id="homeEngine">Vérification</div><div class="sub" id="homeEngineSub">Serveur local · port 8080</div></div>
+   <div class="card"><div class="card-head"><span class="card-label">Mot actuel</span><span class="card-icon">✦</span></div><div class="metric" id="homeWord">—</div><div class="sub">Choix automatique au démarrage</div></div>
+   <div class="card"><div class="card-head"><span class="card-label">Mots générés</span><span class="card-icon">◷</span></div><div class="metric" id="homeCount">0</div><div class="sub">Depuis l'ouverture de cette page</div></div>
+  </div>
+  <h2 class="section-title">Activité récente</h2><div class="card" id="homeActivity"><div class="empty">Les mots générés apparaîtront ici.</div></div>
+ </section>
+ <section class="page" id="page-game">
+  <div class="eyebrow">JEU EN COURS</div><h2 style="font-size:22px;margin:0 0 7px">Cherche le mot</h2><p class="muted" style="font-size:12px;margin:0 0 20px">Gemma choisit automatiquement un mot au lancement du studio.</p>
+  <div class="word-display"><div><div class="eyebrow">MOT SÉLECTIONNÉ PAR GEMMA</div><div class="word" id="gameWord">En attente…</div><div class="word-caption" id="gameCaption">Le mot est réservé à l'espace studio.</div></div></div>
+  <div class="notice">Cet espace est destiné à l'organisateur. L'aperçu du live masque le mot secret pour éviter de le révéler aux spectateurs.</div>
+ </section>
+ <section class="page" id="page-ai">
+  <div class="card"><div class="card-head"><span class="panel-title">État du moteur local</span><span class="tag"><i class="dot offline" id="aiDot"></i><span id="aiState">Vérification</span></span></div>
+   <div class="model-line"><div class="model-symbol">◈</div><div><strong style="font-size:14px">Gemma 4 E2B</strong><div class="sub">Serveur llama.cpp · API compatible OpenAI</div></div></div>
+   <div class="row"><div><strong>Adresse du serveur</strong><small>http://127.0.0.1:8080</small></div><span class="tag" id="apiState">Test en cours</span></div>
+   <div class="row"><div><strong>Modèle demandé</strong><small>gemma</small></div><span class="tag">GGUF local</span></div>
+   <div class="row"><div><strong>Choix automatique</strong><small>Au chargement du studio</small></div><span class="tag">Activé</span></div>
+   <div class="notice" id="aiMessage">Vérification de la connexion au moteur local…</div>
+  </div>
+  <h2 class="section-title">Fichier modèle</h2><div class="card"><div class="row"><div><strong>Modèle sélectionné sur cet ordinateur</strong><small id="selectedModel">Aucun fichier sélectionné dans cette session.</small></div><label class="secondary" for="modelFile" style="cursor:pointer">Choisir .gguf</label><input class="hidden-file" id="modelFile" type="file" accept=".gguf"></div><div class="notice">Le sélecteur indique le fichier choisi, mais le chargement réel est effectué par llama-server avec son option -m. Le navigateur ne charge pas le modèle à lui seul.</div></div>
+ </section>
+ <section class="page" id="page-activity"><div class="card"><div class="card-head"><span class="panel-title">Historique des mots</span><span class="tag" id="activityCount">0 mot</span></div><div id="activityList" class="empty">Aucun mot généré pour le moment.</div></div></section>
+ <section class="page" id="page-preview"><div class="eyebrow">SORTIE SPECTATEURS</div><h2 style="font-size:22px;margin:0 0 7px">Aperçu du live</h2><p class="muted" style="font-size:12px;margin:0 0 20px">Aperçu de principe de ce qui pourra être capturé dans ton logiciel de diffusion.</p><div class="preview"><span class="preview-badge">● LIVE AI</span><div class="preview-inner"><div class="preview-logo">L</div><strong id="previewText">Le prochain mot arrive…</strong><p>Un nouveau défi se prépare</p></div></div><div class="notice">Le mot secret n'est volontairement pas affiché dans cet aperçu. Cette page est une maquette visuelle, pas encore une sortie caméra virtuelle.</div></section>
+ <section class="page" id="page-settings"><div class="card"><div class="panel-title">Paramètres du studio</div><div class="row"><div><strong>Choix automatique au démarrage</strong><small>Demander un mot à Gemma dès l'ouverture</small></div><button class="switch on" id="autoSwitch" aria-label="Activer le choix automatique"></button></div><div class="row"><div><strong>Masquer le mot dans l'aperçu public</strong><small>Évite de révéler le mot aux spectateurs</small></div><button class="switch on" id="privacySwitch" aria-label="Masquer le mot dans l'aperçu"></button></div><label class="field-label" for="serverUrl">Adresse du moteur local</label><input class="field" id="serverUrl" value="http://127.0.0.1:8080" readonly><div class="notice">Pour modifier le serveur, change l'adresse dans le code de configuration du studio. Le moteur doit rester lancé séparément.</div></div></section>
+</main></div>
+<script>
+const pages={home:"Tableau de bord",game:"Jeu · Cherche le mot",ai:"Intelligence artificielle",activity:"Activité",preview:"Aperçu du live",settings:"Paramètres"};
+const navButtons=[...document.querySelectorAll("[data-page]")];
+function showPage(name){if(!pages[name])return;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));navButtons.forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("pageTitle").textContent=pages[name]}
+navButtons.forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
+const $=id=>document.getElementById(id);let words=[];
+function setConnection(ok,message){["sideDot","topDot","aiDot"].forEach(id=>$(id).className="dot "+(ok?"online":"offline"));$("sideEngine").textContent=ok?"Gemma : connecté":"Gemma : hors ligne";$("topStatus").textContent=ok?"Gemma connecté":"Gemma indisponible";$("homeEngine").textContent=ok?"Connecté":"Hors ligne";$("homeEngineSub").textContent=ok?"API locale opérationnelle":"Vérifie llama-server · port 8080";$("aiState").textContent=ok?"Connecté":"Indisponible";$("apiState").textContent=ok?"API disponible":"Échec de connexion";$("aiMessage").textContent=message}
+function addWord(word){words.unshift({word,time:new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})});$("gameWord").textContent=word;$("homeWord").textContent=word;$("homeCount").textContent=words.length;$("activityCount").textContent=words.length+" mot"+(words.length>1?"s":"");const markup=words.map(x=>'<div class="activity-item"><strong>'+escapeHtml(x.word)+'</strong><span class="activity-time">'+x.time+'</span></div>').join("");$("activityList").className="";$("activityList").innerHTML=markup;$("homeActivity").innerHTML=words.slice(0,3).map(x=>'<div class="activity-item"><strong>'+escapeHtml(x.word)+'</strong><span class="activity-time">'+x.time+'</span></div>').join("")}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function chooseWordAtStartup(){if($("autoSwitch").classList.contains("off"))return;$("gameWord").textContent="Gemma réfléchit…";$("previewText").textContent="Un nouveau défi se prépare";try{const base="http://127.0.0.1:8080";const health=await fetch(base+"/v1/models");if(!health.ok)throw new Error("Le serveur répond avec HTTP "+health.status);const r=await fetch(base+"/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"gemma",temperature:.7,max_tokens:128,stream:false,messages:[{role:"system",content:"Tu es un générateur de mots pour un jeu en français. Choisis un seul mot français courant, concret et adapté à tout public. Réponds uniquement par le mot, sans explication."},{role:"user",content:"Donne le mot du prochain tour."}]})});if(!r.ok)throw new Error("Erreur API HTTP "+r.status);const data=await r.json();let answer=data.choices?.[0]?.message?.content?.trim();if(!answer&&data.choices?.[0]?.message?.reasoning_content)answer=data.choices[0].message.reasoning_content;const word=(answer||"").replace(/<[^>]*>/g," ").split(/[\r\n.!?,:]/)[0].replace(/^(Thinking Process|Analyse|Réponse)\s*/i,"").replace(/^[\s"'*#-]+|[\s"'*#-]+$/g,"").split(/\s+/).slice(-1)[0];if(!word||word.length>35||!/[A-Za-zÀ-ÿ]/.test(word))throw new Error("Gemma n'a pas renvoyé un mot exploitable. Vérifie --reasoning off.");addWord(word);$("gameCaption").textContent="Mot généré automatiquement par Gemma.";$("previewText").textContent="Un mot mystère est prêt !";setConnection(true,"Gemma répond correctement. Dernier mot : "+word)}catch(e){$("gameWord").textContent="En attente du moteur Gemma local…";$("gameCaption").textContent="La connexion n'a pas abouti.";setConnection(false,e.message+" — Vérifie que llama-server tourne sur le port 8080 et autorise CORS pour http://127.0.0.1:5500.")}}
+$("modelFile").addEventListener("change",e=>{const f=e.target.files?.[0];if(f)$("selectedModel").textContent=f.name+" · "+(f.size/1073741824).toFixed(2)+" Go (sélection visuelle uniquement)"});
+$("autoSwitch").addEventListener("click",()=>{$("autoSwitch").classList.toggle("on");$("autoSwitch").classList.toggle("off")});
+$("privacySwitch").addEventListener("click",()=>{$("privacySwitch").classList.toggle("on");$("privacySwitch").classList.toggle("off");$("previewText").textContent=$("privacySwitch").classList.contains("on")?"Un mot mystère est prêt !":($("gameWord").textContent||"Un mot mystère est prêt !")});
+window.addEventListener("DOMContentLoaded",chooseWordAtStartup,{once:true});
+</script>
+</body></html>
