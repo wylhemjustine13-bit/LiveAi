@@ -117,7 +117,7 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
  progressWrap.style.display="block";progressBar.style.width="0%";result.textContent="";
  msg.textContent="Préparation de l’envoi sécurisé de "+file.name+"…";
  try{
-  const startResponse=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",name:file.name,size:file.size})});
+  let startResponse;try{startResponse=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",name:file.name,size:file.size})});}catch(error){throw new Error("Impossible de joindre l'API LiveAI sur Vercel pendant la création de session : "+(error.message||"échec réseau"));}
   const session=await startResponse.json();if(!startResponse.ok)throw new Error(session.error||"Impossible de démarrer l'importation.");
   const partSize=session.partSize||64*1024*1024,total=Math.ceil(file.size/partSize),parts=[];
   let uploaded=0;
@@ -126,10 +126,10 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
     const batch=[];
     for(let partNumber=first;partNumber<Math.min(first+3,total+1);partNumber++){
      batch.push((async()=>{
-      const signed=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sign",key:session.key,uploadId:session.uploadId,partNumber})});
+      let signed;try{signed=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sign",key:session.key,uploadId:session.uploadId,partNumber})});}catch(error){throw new Error("Impossible de joindre l'API Vercel pour signer la partie "+partNumber+" : "+(error.message||"échec réseau"));}
       const signedData=await signed.json();if(!signed.ok)throw new Error(signedData.error||"Signature de transfert refusée.");
       const chunk=file.slice((partNumber-1)*partSize,Math.min(partNumber*partSize,file.size));
-      const put=await fetch(signedData.url,{method:"PUT",body:chunk});
+      let put;try{put=await fetch(signedData.url,{method:"PUT",body:chunk});}catch(error){throw new Error("Échec du transfert direct vers Backblaze B2 pour la partie "+partNumber+" : le navigateur bloque la requête (CORS ou réseau). Détail : "+(error.message||"Failed to fetch"));}
       if(!put.ok)throw new Error("Échec du transfert de la partie "+partNumber+". Vérifie les règles CORS du bucket.");
       const etag=put.headers.get("ETag");if(!etag)throw new Error("ETag absent : configure l'exposition du header ETag dans CORS.");
       uploaded+=chunk.size;const percent=Math.min(99,Math.round(uploaded/file.size*100));
@@ -139,7 +139,7 @@ checkEngine();setInterval(checkEngine,3000);if($("retryModel"))$("retryModel").a
     }
     await Promise.all(batch);
    }
-   const finish=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"complete",key:session.key,uploadId:session.uploadId,parts})});
+   let finish;try{finish=await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"complete",key:session.key,uploadId:session.uploadId,parts})});}catch(error){throw new Error("Impossible de joindre l'API Vercel pour finaliser le fichier : "+(error.message||"échec réseau"));}
    const finished=await finish.json();if(!finish.ok)throw new Error(finished.error||"Backblaze n'a pas finalisé le fichier.");
   }catch(uploadError){
    await fetch("/api/b2-multipart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"abort",key:session.key,uploadId:session.uploadId})}).catch(()=>{});
