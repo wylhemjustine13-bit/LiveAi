@@ -5,7 +5,8 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 const allowedOrigins = new Set([
   "https://liveai-wylhemjustine13-bit.vercel.app",
   "https://liveai-git-main-wylhemjustine13-bit.vercel.app",
-  "https://liveai-umber.vercel.app"
+  "https://liveai-umber.vercel.app",
+  "https://liveai-ch9e5zria-wylhemjustine13-bit.vercel.app"
 ]);
 const MAX_SIZE = 4 * 1024 * 1024 * 1024;
 const PREFIX = "liveai/";
@@ -34,7 +35,7 @@ export default async function handler(req, res) {
       await s3.send(new PutBucketCorsCommand({
         Bucket: bucket,
         CORSConfiguration: { CORSRules: [{
-          AllowedOrigins: ["https://liveai-wylhemjustine13-bit.vercel.app", "https://liveai-git-main-wylhemjustine13-bit.vercel.app", "https://liveai-umber.vercel.app"],
+          AllowedOrigins: ["https://liveai-wylhemjustine13-bit.vercel.app", "https://liveai-git-main-wylhemjustine13-bit.vercel.app", "https://liveai-umber.vercel.app", "https://liveai-ch9e5zria-wylhemjustine13-bit.vercel.app"],
           AllowedMethods: ["PUT"],
           AllowedHeaders: ["*"],
           ExposeHeaders: ["ETag"],
